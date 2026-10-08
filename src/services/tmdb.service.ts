@@ -231,121 +231,131 @@ export class TmdbService {
   }
 
   static async getMovieDetails(id: string): Promise<MovieDetails | null> {
-    const apiKey = env.tmdb.apiKey || '62513680a70453f584b71ef5945ccc61';
-    const url = `${env.tmdb.baseUrl}/movie/${id}?api_key=${apiKey}&append_to_response=credits,images&include_image_language=en,ja,null`;
+    try {
+      const apiKey = env.tmdb.apiKey || '62513680a70453f584b71ef5945ccc61';
+      const url = `${env.tmdb.baseUrl}/movie/${id}?api_key=${apiKey}&append_to_response=credits,images&include_image_language=en,ja,null`;
 
-    const res = await this.fetchWithRetry(url, {
-      next: { revalidate: 3600 },
-    });
+      const res = await this.fetchWithRetry(url, {
+        next: { revalidate: 3600 },
+      });
 
-    if (!res.ok) {
-      if (res.status === 404) return null;
-      throw new Error(`TMDB API failed with status ${res.status}`);
+      if (!res.ok) {
+        if (res.status === 404) return null;
+        throw new Error(`TMDB API failed with status ${res.status}`);
+      }
+
+      const data = await res.json();
+      const releaseYear = data.release_date ? new Date(data.release_date).getFullYear() : 2025;
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const director = data.credits?.crew?.find((c: any) => c.job === 'Director')?.name;
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const enLogo = data.images?.logos?.find((l: any) => l.iso_639_1 === 'en') || data.images?.logos?.find((l: any) => l.iso_639_1 === null) || data.images?.logos?.find((l: any) => l.iso_639_1 === 'ja') || data.images?.logos?.[0];
+      const logoPath = enLogo?.file_path ? this.getPosterUrl(enLogo.file_path) : undefined;
+
+      return {
+        id: data.id.toString(),
+        title: data.title || data.original_title,
+        overview: data.overview,
+        posterPath: this.getPosterUrl(data.poster_path),
+        backdropPath: this.getBackdropUrl(data.backdrop_path),
+        logoPath,
+        releaseYear: isNaN(releaseYear) ? 2025 : releaseYear,
+        voteAverage: data.vote_average ? Number(data.vote_average.toFixed(1)) : 0,
+        voteCount: data.vote_count || 0,
+        originalLanguage: data.original_language?.toUpperCase() || 'EN',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        genres: data.genres?.map((g: any) => g.name) || [],
+        durationMinutes: data.runtime,
+        qualityBadge: data.vote_average && data.vote_average >= 8 ? '4K' : 'HD',
+        mediaKind: 'movie',
+        tagline: data.tagline,
+        status: data.status,
+        budget: data.budget,
+        revenue: data.revenue,
+        homepage: data.homepage,
+        director,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        cast: data.credits?.cast?.slice(0, 10).map((c: any) => ({
+          id: c.id,
+          name: c.name,
+          character: c.character,
+          profilePath: c.profile_path ? this.getPosterUrl(c.profile_path) : ''
+        })) || []
+      };
+    } catch (err) {
+      console.error(`Error fetching movie details for id ${id}:`, err);
+      return null;
     }
-
-    const data = await res.json();
-    const releaseYear = data.release_date ? new Date(data.release_date).getFullYear() : 2025;
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const director = data.credits?.crew?.find((c: any) => c.job === 'Director')?.name;
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const enLogo = data.images?.logos?.find((l: any) => l.iso_639_1 === 'en') || data.images?.logos?.find((l: any) => l.iso_639_1 === null) || data.images?.logos?.find((l: any) => l.iso_639_1 === 'ja') || data.images?.logos?.[0];
-    const logoPath = enLogo?.file_path ? this.getPosterUrl(enLogo.file_path) : undefined;
-
-    return {
-      id: data.id.toString(),
-      title: data.title || data.original_title,
-      overview: data.overview,
-      posterPath: this.getPosterUrl(data.poster_path),
-      backdropPath: this.getBackdropUrl(data.backdrop_path),
-      logoPath,
-      releaseYear: isNaN(releaseYear) ? 2025 : releaseYear,
-      voteAverage: data.vote_average ? Number(data.vote_average.toFixed(1)) : 0,
-      voteCount: data.vote_count || 0,
-      originalLanguage: data.original_language?.toUpperCase() || 'EN',
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      genres: data.genres?.map((g: any) => g.name) || [],
-      durationMinutes: data.runtime,
-      qualityBadge: data.vote_average && data.vote_average >= 8 ? '4K' : 'HD',
-      mediaKind: 'movie',
-      tagline: data.tagline,
-      status: data.status,
-      budget: data.budget,
-      revenue: data.revenue,
-      homepage: data.homepage,
-      director,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      cast: data.credits?.cast?.slice(0, 10).map((c: any) => ({
-        id: c.id,
-        name: c.name,
-        character: c.character,
-        profilePath: c.profile_path ? this.getPosterUrl(c.profile_path) : ''
-      })) || []
-    };
   }
 
   static async getTvDetails(id: string): Promise<TvDetails | null> {
-    const apiKey = env.tmdb.apiKey || '62513680a70453f584b71ef5945ccc61';
-    const url = `${env.tmdb.baseUrl}/tv/${id}?api_key=${apiKey}&append_to_response=credits,images&include_image_language=en,ja,null`;
+    try {
+      const apiKey = env.tmdb.apiKey || '62513680a70453f584b71ef5945ccc61';
+      const url = `${env.tmdb.baseUrl}/tv/${id}?api_key=${apiKey}&append_to_response=credits,images&include_image_language=en,ja,null`;
 
-    const res = await this.fetchWithRetry(url, {
-      next: { revalidate: 3600 },
-    });
+      const res = await this.fetchWithRetry(url, {
+        next: { revalidate: 3600 },
+      });
 
-    if (!res.ok) {
-      if (res.status === 404) return null;
-      throw new Error(`TMDB API failed with status ${res.status}`);
+      if (!res.ok) {
+        if (res.status === 404) return null;
+        throw new Error(`TMDB API failed with status ${res.status}`);
+      }
+
+      const data = await res.json();
+      const releaseYear = data.first_air_date ? new Date(data.first_air_date).getFullYear() : 2025;
+      const creator = data.created_by?.[0]?.name;
+
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const enLogo = data.images?.logos?.find((l: any) => l.iso_639_1 === 'en') || data.images?.logos?.find((l: any) => l.iso_639_1 === null) || data.images?.logos?.find((l: any) => l.iso_639_1 === 'ja') || data.images?.logos?.[0];
+      const logoPath = enLogo?.file_path ? this.getPosterUrl(enLogo.file_path) : undefined;
+
+      return {
+        id: data.id.toString(),
+        title: data.name || data.original_name,
+        overview: data.overview,
+        posterPath: this.getPosterUrl(data.poster_path),
+        backdropPath: this.getBackdropUrl(data.backdrop_path),
+        logoPath,
+        releaseYear: isNaN(releaseYear) ? 2025 : releaseYear,
+        voteAverage: data.vote_average ? Number(data.vote_average.toFixed(1)) : 0,
+        voteCount: data.vote_count || 0,
+        originalLanguage: data.original_language?.toUpperCase() || 'EN',
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        networks: data.networks?.map((n: any) => n.name) || [],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        seasons: data.seasons?.filter((s: any) => s.season_number > 0).map((s: any) => ({
+          id: s.id,
+          name: s.name,
+          seasonNumber: s.season_number,
+          episodeCount: s.episode_count,
+          posterPath: s.poster_path ? this.getPosterUrl(s.poster_path) : ''
+        })) || [],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        genres: data.genres?.map((g: any) => g.name) || [],
+        durationMinutes: data.episode_run_time?.[0],
+        qualityBadge: data.vote_average && data.vote_average >= 8 ? '4K' : 'HD',
+        mediaKind: 'tv',
+        tagline: data.tagline,
+        status: data.status,
+        numberOfEpisodes: data.number_of_episodes,
+        numberOfSeasons: data.number_of_seasons,
+        homepage: data.homepage,
+        creator,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        cast: data.credits?.cast?.slice(0, 10).map((c: any) => ({
+          id: c.id,
+          name: c.name,
+          character: c.character,
+          profilePath: c.profile_path ? this.getPosterUrl(c.profile_path) : ''
+        })) || []
+      };
+    } catch (err) {
+      console.error(`Error fetching TV details for id ${id}:`, err);
+      return null;
     }
-
-    const data = await res.json();
-    const releaseYear = data.first_air_date ? new Date(data.first_air_date).getFullYear() : 2025;
-    const creator = data.created_by?.[0]?.name;
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const enLogo = data.images?.logos?.find((l: any) => l.iso_639_1 === 'en') || data.images?.logos?.find((l: any) => l.iso_639_1 === null) || data.images?.logos?.find((l: any) => l.iso_639_1 === 'ja') || data.images?.logos?.[0];
-    const logoPath = enLogo?.file_path ? this.getPosterUrl(enLogo.file_path) : undefined;
-
-    return {
-      id: data.id.toString(),
-      title: data.name || data.original_name,
-      overview: data.overview,
-      posterPath: this.getPosterUrl(data.poster_path),
-      backdropPath: this.getBackdropUrl(data.backdrop_path),
-      logoPath,
-      releaseYear: isNaN(releaseYear) ? 2025 : releaseYear,
-      voteAverage: data.vote_average ? Number(data.vote_average.toFixed(1)) : 0,
-      voteCount: data.vote_count || 0,
-      originalLanguage: data.original_language?.toUpperCase() || 'EN',
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      networks: data.networks?.map((n: any) => n.name) || [],
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      seasons: data.seasons?.filter((s: any) => s.season_number > 0).map((s: any) => ({
-        id: s.id,
-        name: s.name,
-        seasonNumber: s.season_number,
-        episodeCount: s.episode_count,
-        posterPath: s.poster_path ? this.getPosterUrl(s.poster_path) : ''
-      })) || [],
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      genres: data.genres?.map((g: any) => g.name) || [],
-      durationMinutes: data.episode_run_time?.[0],
-      qualityBadge: data.vote_average && data.vote_average >= 8 ? '4K' : 'HD',
-      mediaKind: 'tv',
-      tagline: data.tagline,
-      status: data.status,
-      numberOfEpisodes: data.number_of_episodes,
-      numberOfSeasons: data.number_of_seasons,
-      homepage: data.homepage,
-      creator,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      cast: data.credits?.cast?.slice(0, 10).map((c: any) => ({
-        id: c.id,
-        name: c.name,
-        character: c.character,
-        profilePath: c.profile_path ? this.getPosterUrl(c.profile_path) : ''
-      })) || []
-    };
   }
 
   /**
