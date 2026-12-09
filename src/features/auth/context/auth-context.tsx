@@ -17,12 +17,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<User | null>(null);
   const [session, setSession] = React.useState<Session | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
-  const supabase = React.useMemo(() => createClient(), []);
+  const supabase = React.useMemo(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      return createClient();
+    } catch {
+      return null;
+    }
+  }, []);
 
   React.useEffect(() => {
+    if (!supabase) {
+      setIsLoading(false);
+      return;
+    }
     async function getInitialSession() {
       try {
-        const { data: { session } } = await supabase.auth.getSession();
+        const { data: { session } } = await supabase!.auth.getSession();
         setSession(session);
         setUser(session?.user ?? null);
       } catch (err) {
@@ -46,7 +57,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [supabase]);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
     setUser(null);
     setSession(null);
     localStorage.removeItem('moviebox_active_profile');
