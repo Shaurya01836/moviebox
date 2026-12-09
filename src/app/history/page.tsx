@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useMemo, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import HistoryLoading from './loading';
 import {
   History,
   Search,
@@ -644,7 +645,7 @@ function HistoryContent() {
 
 export default function HistoryPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#0a0a0c] pt-28 text-center text-zinc-500">Loading history...</div>}>
+    <Suspense fallback={<HistoryLoading />}>
       <HistoryContent />
     </Suspense>
   );

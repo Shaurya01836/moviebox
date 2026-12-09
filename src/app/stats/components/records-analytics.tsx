@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { WatchlistItem } from '@/features/watchlist/types';
 import Link from 'next/link';
-import { Star, History, Trophy } from 'lucide-react';
+import { Star, History, Trophy, type LucideIcon } from 'lucide-react';
 
 interface RecordsAnalyticsProps {
   items: WatchlistItem[];
@@ -24,7 +24,7 @@ export function RecordsAnalytics({ items }: RecordsAnalyticsProps) {
 
   if (!records) return null;
 
-  const renderCard = (title: string, item: WatchlistItem | null, icon: any, colorClass: string) => {
+  const renderCard = (title: string, item: WatchlistItem | null, icon: LucideIcon, colorClass: string) => {
     if (!item) return null;
     
     return (

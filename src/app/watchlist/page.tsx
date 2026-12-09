@@ -21,7 +21,7 @@ import { MediaKind } from '@/types/movie';
 export default function WatchlistPage() {
   const { user } = useAuth();
   const { items, isLoading, remove } = useWatchlist();
-  const { collections, isLoading: isCollectionsLoading, createCollection } = useCollections();
+  const { collections, isLoading: isCollectionsLoading, createCollection, addMediaToCollection } = useCollections();
   
   const [isAuthModalOpen, setIsAuthModalOpen] = React.useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false);
@@ -89,32 +89,18 @@ export default function WatchlistPage() {
     });
   }, [items, selectedMedia, searchQuery, sortBy]);
 
-        {/* Page Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800/80 pb-6">
-          <div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl uppercase">
-              My Library
-            </h1>
-            <p className="text-sm text-zinc-400 mt-1">
-              Everything you've watched and your personal cinematic archive.
-            </p>
-          </div>
-
-          <Link href="/search">
-            <Button variant="primary" className="gap-2 font-bold shadow-red-600/30">
-              <Plus className="h-4 w-4" />
-              Add New Title
-            </Button>
-          </Link>
-        </div>
   const recommendations = React.useMemo(() => {
     if (isLoading) return [];
     
     const recs: { name: string; description: string; mediaIds: string[] }[] = [];
     const existingNames = collections.map(c => c.name.toLowerCase());
+    const isTaken = (name: string) => {
+      const lower = name.toLowerCase();
+      return existingNames.includes(lower) || recs.some(r => r.name.toLowerCase() === lower);
+    };
 
     const tens = items.filter(i => i.userRating === 10);
-    if (tens.length >= 2 && !existingNames.includes('your 10/10s')) {
+    if (tens.length >= 2 && !isTaken('Your 10/10s')) {
       recs.push({
         name: 'Your 10/10s',
         description: `You rated ${tens.length} titles a perfect 10/10.`,
@@ -123,7 +109,7 @@ export default function WatchlistPage() {
     }
 
     const thrillers = items.filter(i => i.genres?.includes('Thriller') && (i.userRating || 0) >= 8);
-    if (thrillers.length >= 3 && !existingNames.includes('favorite thrillers')) {
+    if (thrillers.length >= 3 && !isTaken('Favorite Thrillers')) {
       recs.push({
         name: 'Favorite Thrillers',
         description: `You've highly rated ${thrillers.length} thrillers.`,
@@ -132,7 +118,7 @@ export default function WatchlistPage() {
     }
 
     const scifi = items.filter(i => i.genres?.includes('Science Fiction') && (i.userRating || 0) >= 8);
-    if (scifi.length >= 3 && !existingNames.includes('favorite sci-fi')) {
+    if (scifi.length >= 3 && !isTaken('Favorite Sci-Fi')) {
       recs.push({
         name: 'Favorite Sci-Fi',
         description: `You've highly rated ${scifi.length} sci-fi titles.`,
@@ -160,7 +146,7 @@ export default function WatchlistPage() {
     Object.entries(moodCounts).forEach(([mood, data]) => {
       if (data.count >= 4) {
         const title = moodRules[mood] || `${mood} Watches`;
-        if (!existingNames.includes(title.toLowerCase())) {
+        if (!isTaken(title)) {
           recs.push({
             name: title,
             description: `You've marked ${data.count} titles as ${mood}.`,
@@ -178,7 +164,7 @@ export default function WatchlistPage() {
       });
       if (highRatedMediaIds.length >= 3) {
         const title = `${mood} Favorites`;
-        if (!existingNames.includes(title.toLowerCase())) {
+        if (!isTaken(title)) {
           recs.push({
             name: title,
             description: `You've highly rated ${highRatedMediaIds.length} titles that are ${mood}.`,
@@ -194,7 +180,12 @@ export default function WatchlistPage() {
   const handleCreateRecommendation = async (rec: { name: string; description: string; mediaIds: string[] }) => {
     setCreatingRecName(rec.name);
     try {
-      await createCollection(rec.name, rec.description);
+      const created = await createCollection(rec.name, rec.description);
+      if (created) {
+        for (const mediaId of rec.mediaIds) {
+          await addMediaToCollection(created.id, mediaId);
+        }
+      }
     } finally {
       setCreatingRecName(null);
     }

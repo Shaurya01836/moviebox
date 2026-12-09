@@ -3,6 +3,7 @@
 :root {
   --background: #090B10;
   --foreground: #f4f4f5;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -17,6 +18,8 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans);
   overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
 }
 
 /* Custom dark scrollbar */
@@ -55,5 +58,21 @@ body {
 .animate-page-transition {
   animation: pageTransitionIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   will-change: opacity, transform, filter;
+}
+
+/* Respect the OS motion preference: keep the page usable, drop the movement. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-transition {
+    animation: none;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 

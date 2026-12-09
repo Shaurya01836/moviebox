@@ -1,15 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { WatchlistItem } from '@/features/watchlist/types';
-import { ChevronRight } from 'lucide-react';
-import { WatchlistModal } from '@/features/watchlist/components/watchlist-modal';
 
 interface MoodAnalyticsProps {
   items: WatchlistItem[];
 }
 
 export function MoodAnalytics({ items }: MoodAnalyticsProps) {
-  const [selectedMood, setSelectedMood] = useState<string | null>(null);
-
   const moodsData = useMemo(() => {
     const moodMap = new Map<string, { count: number; totalRating: number; ratedCount: number; mediaIds: string[] }>();
     

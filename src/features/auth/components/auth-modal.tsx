@@ -13,7 +13,7 @@ interface AuthModalProps {
 }
 
 export function AuthModal({ isOpen, onClose, defaultMode = 'register' }: AuthModalProps) {
-  const [mode, setMode] = React.useState<'login' | 'register'>(defaultMode);
+  const [mode, setMode] = React.useState<'login' | 'register' | 'forgot'>(defaultMode);
   const [prevDefaultMode, setPrevDefaultMode] = React.useState(defaultMode);
   
   const [username, setUsername] = React.useState('');
@@ -65,33 +65,52 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'register' }: AuthMod
     setSuccessMsg(null);
 
     try {
-      if (mode === 'login') {
-        const { error } = await supabase.auth.signInWithPassword({
-          email,
+      if (mode === 'forgot') {
+        const redirectTo = `${window.location.origin}/reset-password`;
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
+        if (error) {
+          setErrorMsg(error.message);
+        } else {
+          setSuccessMsg('If that email has an account, a reset link is on its way.');
+        }
+      } else if (mode === 'login') {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: email.trim(),
           password,
         });
 
         if (error) {
-          setErrorMsg(error.message);
-        } else {
+          setErrorMsg(
+            error.message.toLowerCase().includes('invalid login credentials')
+              ? 'Invalid email or password. If you just signed up, confirm your email first.'
+              : error.message,
+          );
+        } else if (data.session) {
           setSuccessMsg('Signed in successfully!');
           setTimeout(() => {
             onClose();
           }, 600);
+        } else {
+          setSuccessMsg('Check your inbox to confirm your email, then log in.');
         }
       } else {
-        const { error } = await supabase.auth.signUp({
-          email,
+        const { data, error } = await supabase.auth.signUp({
+          email: email.trim(),
           password,
+          options: { data: { username: username.trim() } },
         });
 
         if (error) {
           setErrorMsg(error.message);
-        } else {
+        } else if (data.session) {
           setSuccessMsg('Account created successfully!');
           setTimeout(() => {
             onClose();
           }, 600);
+        } else {
+          // No session means Supabase requires email confirmation before login works.
+          setSuccessMsg('Account created. Confirm your email, then log in.');
+          setMode('login');
         }
       }
     } catch (err: unknown) {
@@ -115,10 +134,14 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'register' }: AuthMod
           </button>
           
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-            {mode === 'register' ? 'Create your MovieBox account' : 'Welcome back to MovieBox'}
+            {mode === 'register' ? 'Create your MovieBox account' : mode === 'forgot' ? 'Reset your password' : 'Welcome back to MovieBox'}
           </h2>
           <p className="text-xs text-zinc-400">
-            {mode === 'register' ? 'Sign in to use this feature' : 'Enter your credentials to continue'}
+            {mode === 'register'
+              ? 'Sign in to use this feature'
+              : mode === 'forgot'
+                ? "We'll email you a link to set a new password"
+                : 'Enter your credentials to continue'}
           </p>
         </div>
 
@@ -167,6 +190,7 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'register' }: AuthMod
                 />
               </div>
 
+              {mode !== 'forgot' && (
               <div className="relative">
                 <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-zinc-500" />
                 <input
@@ -186,15 +210,28 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'register' }: AuthMod
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
+              )}
 
               <Button
                 type="submit"
                 disabled={isLoading}
                 className="w-full rounded-xl bg-white py-3 text-xs font-bold text-zinc-950 hover:bg-zinc-200 transition-transform active:scale-95 shadow-md mt-1"
               >
-                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === 'register' ? 'Sign up' : 'Login'}
+                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : mode === 'register' ? 'Sign up' : mode === 'forgot' ? 'Send reset link' : 'Login'}
               </Button>
             </form>
+
+            {mode === 'login' && (
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={() => { setMode('forgot'); setErrorMsg(null); setSuccessMsg(null); }}
+                  className="text-xs text-zinc-400 hover:text-white hover:underline cursor-pointer"
+                >
+                  Forgot password?
+                </button>
+              </div>
+            )}
 
             <div className="text-center pt-2">
               <span className="text-xs text-zinc-400">

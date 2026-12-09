@@ -44,7 +44,7 @@ export function MobileNav({ onOpenAuth }: MobileNavProps) {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center justify-center gap-1 flex-1 py-1 px-2 rounded-xl transition-all duration-200 select-none ${
+              className={`flex min-h-11 flex-col items-center justify-center gap-1 flex-1 px-2 rounded-xl transition-all duration-200 select-none ${
                 isActive
                   ? 'text-red-500 font-semibold scale-105'
                   : 'text-zinc-400 hover:text-zinc-200 active:scale-95'
@@ -70,7 +70,7 @@ export function MobileNav({ onOpenAuth }: MobileNavProps) {
               onOpenAuth('login');
             }
           }}
-          className={`flex flex-col items-center justify-center gap-1 flex-1 py-1 px-2 rounded-xl transition-all duration-200 select-none text-zinc-400 hover:text-zinc-200 active:scale-95`}
+          className={`flex min-h-11 flex-col items-center justify-center gap-1 flex-1 px-2 rounded-xl transition-all duration-200 select-none text-zinc-400 hover:text-zinc-200 active:scale-95`}
         >
           <div className="relative flex items-center justify-center">
             {user && activeProfile ? (

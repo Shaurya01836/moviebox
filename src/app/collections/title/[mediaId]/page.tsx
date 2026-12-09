@@ -149,7 +149,7 @@ export default function PersonalMediaDetail() {
                     {col.items.slice(0, 3).map((ci, idx) => {
                       const item = getByMediaId(ci.mediaId);
                       return item?.posterPath ? (
-                        <img key={ci.mediaId} src={item.posterPath} className={`w-11 h-16 object-cover rounded-md shadow-md ${idx > 0 ? '-ml-4' : ''}`} style={{ zIndex: 3 - idx }} />
+                        <img key={ci.mediaId} src={`https://image.tmdb.org/t/p/w200${item.posterPath}`} className={`w-11 h-16 object-cover rounded-md shadow-md ${idx > 0 ? '-ml-4' : ''}`} style={{ zIndex: 3 - idx }} />
                       ) : null;
                     })}
                   </div>

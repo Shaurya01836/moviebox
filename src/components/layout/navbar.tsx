@@ -71,7 +71,7 @@ export function Navbar() {
 
   return (
     <>
-      <header className={headerClasses}>
+      <header className={`${headerClasses} pt-[env(safe-area-inset-top)]`}>
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           {/* Top Left Brand Logo (Desktop Only) */}
           <Link href="/" className="hidden md:flex items-center group select-none">
@@ -203,7 +203,7 @@ export function Navbar() {
             <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 p-1.5 backdrop-blur-2xl shadow-xl shadow-black/30">
               <Link
                 href="/search"
-                className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-all ${pathname === '/search'
+                className={`flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full px-3 text-xs font-semibold transition-all ${pathname === '/search'
                   ? 'bg-white text-zinc-950 shadow-md'
                   : 'text-zinc-300 hover:text-white'
                   }`}
@@ -218,7 +218,7 @@ export function Navbar() {
                     clearActiveProfile();
                     signOut();
                   }}
-                  className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-red-400 hover:bg-red-500/20 active:scale-95 transition-all cursor-pointer"
+                  className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/10 text-red-400 hover:bg-red-500/20 active:scale-95 transition-all cursor-pointer"
                   title="Log Out"
                 >
                   <LogOut className="h-3.5 w-3.5 text-red-400" />
@@ -226,7 +226,7 @@ export function Navbar() {
               ) : (
                 <button
                   onClick={() => handleOpenAuth('login')}
-                  className="flex items-center gap-1 rounded-full bg-red-600 px-3 py-1 text-xs font-bold text-white hover:bg-red-500 transition-colors shadow-md cursor-pointer"
+                  className="flex min-h-11 items-center gap-1 rounded-full bg-red-600 px-4 text-xs font-bold text-white hover:bg-red-500 transition-colors shadow-md cursor-pointer"
                 >
                   <User className="h-3.5 w-3.5" />
                   <span>Sign In</span>
