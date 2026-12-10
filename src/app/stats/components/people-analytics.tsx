@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useMemo } from 'react';
 import { WatchlistItem, Person } from '@/features/watchlist/types';
 
@@ -8,7 +10,7 @@ interface PeopleAnalyticsProps {
 export function PeopleAnalytics({ items }: PeopleAnalyticsProps) {
   const actorsData = useMemo(() => {
     const map = new Map<string, { person: Person; count: number; totalRating: number; ratedCount: number }>();
-    
+
     items.forEach(item => {
       (item.favoriteActors || []).forEach(actor => {
         const existing = map.get(actor.id) || { person: actor, count: 0, totalRating: 0, ratedCount: 0 };
@@ -24,14 +26,14 @@ export function PeopleAnalytics({ items }: PeopleAnalyticsProps) {
     return Array.from(map.values())
       .map(d => ({
         ...d,
-        avgRating: d.ratedCount > 0 ? (d.totalRating / d.ratedCount).toFixed(1) : '-',
+        avgRating: d.ratedCount > 0 ? (d.totalRating / d.ratedCount).toFixed(1) : null,
       }))
       .sort((a, b) => b.count - a.count);
   }, [items]);
 
   const charsData = useMemo(() => {
     const map = new Map<string, { person: Person; count: number }>();
-    
+
     items.forEach(item => {
       (item.favoriteCharacters || []).forEach(char => {
         const existing = map.get(char.id) || { person: char, count: 0 };
@@ -46,40 +48,38 @@ export function PeopleAnalytics({ items }: PeopleAnalyticsProps) {
   if (actorsData.length === 0 && charsData.length === 0) return null;
 
   return (
-    <div className="space-y-6">
+    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {actorsData.length > 0 && (
-        <div className="rounded-3xl border border-white/5 bg-zinc-900/40 p-6 sm:p-8 backdrop-blur-xl">
-          <div className="mb-8">
-            <h2 className="text-xl font-bold text-white tracking-tight mb-1">FAVORITE ACTORS</h2>
-            <p className="text-sm text-zinc-400">People whose performances you loved.</p>
+        <div className="rounded-2xl border border-white/8 bg-zinc-900/50 p-6">
+          <div className="mb-5">
+            <h2 className="text-lg font-semibold text-white tracking-tight">Favorite Actors</h2>
+            <p className="text-sm text-zinc-400">Performers you revisit most often.</p>
           </div>
-          
-          <div className="flex gap-4 overflow-x-auto pb-4 scrollbar-none snap-x">
-            {actorsData.map(data => (
-              <div key={data.person.id} className="min-w-[140px] snap-start flex flex-col gap-3 group">
-                <div className="relative w-[140px] h-[140px] rounded-full overflow-hidden border-2 border-white/10 group-hover:border-white/30 transition-colors bg-zinc-800 shrink-0">
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {actorsData.slice(0, 6).map(data => (
+              <div
+                key={data.person.id}
+                className="flex items-center gap-3 rounded-xl bg-zinc-950/60 border border-white/5 p-2.5"
+              >
+                <div className="w-11 h-11 rounded-lg overflow-hidden bg-zinc-800 shrink-0 border border-white/10">
                   {data.person.profilePath ? (
-                    <img 
-                      src={data.person.profilePath} 
+                    <img
+                      src={data.person.profilePath}
                       alt={data.person.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-zinc-500 font-bold text-4xl">
+                    <div className="w-full h-full flex items-center justify-center text-zinc-400 font-semibold text-sm">
                       {data.person.name.charAt(0)}
                     </div>
                   )}
                 </div>
-                <div className="text-center">
-                  <h3 className="text-sm font-bold text-white line-clamp-1">{data.person.name}</h3>
-                  <div className="text-[11px] font-semibold text-zinc-400 mt-0.5">
-                    {data.count} favorites
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-white truncate">{data.person.name}</div>
+                  <div className="text-xs text-zinc-400 font-mono tabular-nums">
+                    {data.count}× {data.avgRating ? `· ${data.avgRating}` : ''}
                   </div>
-                  {data.avgRating !== '-' && (
-                    <div className="text-[10px] font-bold text-amber-500 mt-1 uppercase">
-                      Avg Rating: {data.avgRating}
-                    </div>
-                  )}
                 </div>
               </div>
             ))}
@@ -88,17 +88,20 @@ export function PeopleAnalytics({ items }: PeopleAnalyticsProps) {
       )}
 
       {charsData.length > 0 && (
-        <div className="rounded-3xl border border-white/5 bg-zinc-900/40 p-6 sm:p-8 backdrop-blur-xl">
-          <div className="mb-8">
-            <h2 className="text-xl font-bold text-white tracking-tight mb-1">FAVORITE CHARACTERS</h2>
-            <p className="text-sm text-zinc-400">The fictional icons you connected with most.</p>
+        <div className="rounded-2xl border border-white/8 bg-zinc-900/50 p-6">
+          <div className="mb-5">
+            <h2 className="text-lg font-semibold text-white tracking-tight">Favorite Characters</h2>
+            <p className="text-sm text-zinc-400">Fictional icons you connected with.</p>
           </div>
-          
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+
+          <div className="flex flex-wrap gap-2">
             {charsData.slice(0, 12).map(data => (
-              <div key={data.person.id} className="flex flex-col bg-zinc-950/50 rounded-2xl p-4 border border-white/5 text-center">
-                <span className="text-sm font-bold text-white line-clamp-2">{data.person.name}</span>
-                <span className="text-xs text-zinc-500 font-semibold mt-1">{data.count} selections</span>
+              <div
+                key={data.person.id}
+                className="inline-flex items-center gap-2 rounded-lg bg-zinc-950/60 border border-white/5 px-3 py-2 text-sm"
+              >
+                <span className="font-medium text-white">{data.person.name}</span>
+                <span className="text-xs font-mono tabular-nums text-zinc-400">{data.count}×</span>
               </div>
             ))}
           </div>

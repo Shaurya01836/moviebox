@@ -1,14 +1,24 @@
-import React, { useMemo } from 'react';
+'use client';
+
+import React, { useMemo, useState } from 'react';
 import { WatchlistItem } from '@/features/watchlist/types';
 
 interface GenreAnalyticsProps {
   items: WatchlistItem[];
+  selectedGenre: string | null;
+  onSelectGenre: (genre: string | null) => void;
 }
 
-export function GenreAnalytics({ items }: GenreAnalyticsProps) {
+export function GenreAnalytics({
+  items,
+  selectedGenre,
+  onSelectGenre,
+}: GenreAnalyticsProps) {
+  const [sortBy, setSortBy] = useState<'count' | 'rating'>('count');
+
   const genreData = useMemo(() => {
     const map = new Map<string, { count: number; totalRating: number; ratedCount: number }>();
-    
+
     items.forEach(item => {
       (item.genres || []).forEach(genre => {
         const existing = map.get(genre) || { count: 0, totalRating: 0, ratedCount: 0 };
@@ -21,75 +31,108 @@ export function GenreAnalytics({ items }: GenreAnalyticsProps) {
       });
     });
 
-    return Array.from(map.entries())
-      .map(([genre, data]) => ({
-        genre,
-        count: data.count,
-        avgRating: data.ratedCount >= 3 ? (data.totalRating / data.ratedCount).toFixed(1) : '-',
-        numRating: data.ratedCount >= 3 ? (data.totalRating / data.ratedCount) : 0,
-      }))
-      .sort((a, b) => b.count - a.count);
+    return Array.from(map.entries()).map(([genre, data]) => ({
+      genre,
+      count: data.count,
+      ratedCount: data.ratedCount,
+      avgRating: data.ratedCount >= 1 ? data.totalRating / data.ratedCount : null,
+    }));
   }, [items]);
+
+  const sortedGenres = useMemo(() => {
+    if (sortBy === 'rating') {
+      return [...genreData]
+        .filter(g => g.avgRating !== null)
+        .sort((a, b) => (b.avgRating ?? 0) - (a.avgRating ?? 0) || b.count - a.count)
+        .slice(0, 8);
+    }
+    return [...genreData].sort((a, b) => b.count - a.count).slice(0, 8);
+  }, [genreData, sortBy]);
 
   if (genreData.length === 0) return null;
 
-  const topGenres = genreData.slice(0, 5);
-  
-  // Highest rated genres (min 3 ratings)
-  const highestRated = [...genreData]
-    .filter(g => g.avgRating !== '-')
-    .sort((a, b) => b.numRating - a.numRating)
-    .slice(0, 3);
+  const maxCount = Math.max(...sortedGenres.map(g => g.count), 1);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <div className="rounded-3xl border border-white/5 bg-zinc-900/40 p-6 sm:p-8 backdrop-blur-xl">
-        <div className="mb-6">
-          <h2 className="text-xl font-bold text-white tracking-tight mb-1">MOST WATCHED GENRES</h2>
-          <p className="text-sm text-zinc-400">The genres that dominate your library.</p>
+    <div className="rounded-2xl border border-white/8 bg-zinc-900/50 p-6 h-full flex flex-col">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+        <div>
+          <h2 className="text-lg font-semibold text-white tracking-tight">Genre Breakdown</h2>
+          <p className="text-sm text-zinc-400">
+            Click a genre to filter matching titles
+          </p>
         </div>
-        
-        <div className="space-y-4">
-          {topGenres.map((data, i) => {
-            const widthPct = (data.count / topGenres[0].count) * 100;
-            return (
-              <div key={data.genre} className="relative">
-                <div className="flex justify-between text-sm font-bold text-white mb-1 relative z-10 px-2">
-                  <span>{data.genre}</span>
-                  <span>{data.count}</span>
-                </div>
-                <div className="h-8 w-full bg-zinc-950/50 rounded-lg overflow-hidden border border-white/5 absolute top-0">
-                  <div 
-                    className="h-full bg-blue-500/20 rounded-lg transition-all duration-1000 ease-out"
-                    style={{ width: `${widthPct}%` }}
-                  />
-                </div>
-              </div>
-            );
-          })}
+
+        <div className="inline-flex items-center rounded-lg bg-zinc-950 p-1 border border-white/8 self-start">
+          <button
+            type="button"
+            onClick={() => setSortBy('count')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+              sortBy === 'count' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            Most Watched
+          </button>
+          <button
+            type="button"
+            onClick={() => setSortBy('rating')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer ${
+              sortBy === 'rating' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-zinc-200'
+            }`}
+          >
+            Highest Rated
+          </button>
         </div>
       </div>
 
-      {highestRated.length > 0 && (
-        <div className="rounded-3xl border border-white/5 bg-zinc-900/40 p-6 sm:p-8 backdrop-blur-xl">
-          <div className="mb-6">
-            <h2 className="text-xl font-bold text-white tracking-tight mb-1">HIGHEST RATED GENRES</h2>
-            <p className="text-sm text-zinc-400">What you actually score the highest.</p>
-          </div>
-          
-          <div className="flex flex-col justify-center h-[calc(100%-4rem)] gap-4">
-            {highestRated.map((data, i) => (
-              <div key={data.genre} className="flex items-center justify-between border-b border-white/5 pb-4 last:border-0 last:pb-0">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500/10 text-amber-500 font-bold text-xs border border-amber-500/20">
-                    #{i + 1}
+      {sortedGenres.length === 0 ? (
+        <div className="flex-1 flex items-center justify-center py-8 text-xs text-zinc-500 border border-dashed border-white/10 rounded-xl">
+          No rated titles in these genres yet.
+        </div>
+      ) : (
+        <div className="space-y-2.5 flex-1">
+          {sortedGenres.map(data => {
+            const widthPct =
+              sortBy === 'rating' && data.avgRating !== null
+                ? (data.avgRating / 10) * 100
+                : (data.count / maxCount) * 100;
+            const isSelected = selectedGenre === data.genre;
+            const isDimmed = selectedGenre !== null && !isSelected;
+
+            return (
+              <button
+                key={data.genre}
+                type="button"
+                onClick={() => onSelectGenre(isSelected ? null : data.genre)}
+                aria-pressed={isSelected}
+                className={`w-full text-left rounded-xl p-2.5 transition-colors cursor-pointer border ${
+                  isSelected
+                    ? 'bg-red-500/10 border-red-500/40'
+                    : isDimmed
+                      ? 'bg-zinc-950/40 border-white/5 opacity-55 hover:opacity-100'
+                      : 'bg-zinc-950/60 border-white/5 hover:border-white/15'
+                }`}
+              >
+                <div className="flex items-center justify-between text-sm mb-1.5">
+                  <span className="font-medium text-white">{data.genre}</span>
+                  <div className="flex items-center gap-3 font-mono tabular-nums text-xs">
+                    {data.avgRating !== null && (
+                      <span className="text-amber-400">{data.avgRating.toFixed(1)} avg</span>
+                    )}
+                    <span className="text-zinc-300 font-semibold">{data.count}</span>
                   </div>
-                  <span className="text-base font-bold text-white">{data.genre}</span>
                 </div>
-                <span className="text-xl font-black text-amber-500">{data.avgRating}</span>
-              </div>
-            ))}
-          </div>
+                <div className="h-1.5 w-full bg-zinc-900 rounded-full overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      sortBy === 'rating' ? 'bg-amber-400' : 'bg-red-500'
+                    }`}
+                    style={{ width: `${Math.max(widthPct, 4)}%` }}
+                  />
+                </div>
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
