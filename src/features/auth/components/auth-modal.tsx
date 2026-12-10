@@ -134,7 +134,7 @@ export function AuthModal({ isOpen, onClose, defaultMode = 'register' }: AuthMod
           </button>
           
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-            {mode === 'register' ? 'Create your MovieBox account' : mode === 'forgot' ? 'Reset your password' : 'Welcome back to MovieBox'}
+            {mode === 'register' ? 'Create your Cinefolio account' : mode === 'forgot' ? 'Reset your password' : 'Welcome back to Cinefolio'}
           </h2>
           <p className="text-xs text-zinc-400">
             {mode === 'register'

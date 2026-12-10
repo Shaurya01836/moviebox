@@ -4,7 +4,7 @@ import { MovieSection } from '@/features/movies/components/movie-section';
 import { TmdbService } from '@/services/tmdb.service';
 
 export const metadata: Metadata = {
-  title: 'Anime | MovieBox',
+  title: 'Anime | Cinefolio',
   description: 'Discover the latest and trending anime',
 };
 

@@ -1,5 +1,5 @@
 export const siteConfig = {
-  name: 'MovieBox',
+  name: 'Cinefolio',
   description: 'Discover, track, and stream your favorite movies and TV shows.',
   mainNav: [
     { title: 'Home', href: '/' },

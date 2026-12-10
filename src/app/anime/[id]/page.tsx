@@ -6,7 +6,7 @@ import { TvEpisodes } from '@/features/details/components/tv-episodes';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Anime Details | MovieBox',
+  title: 'Anime Details | Cinefolio',
 };
 
 interface AnimeDetailsPageProps {

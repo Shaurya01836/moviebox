@@ -17,10 +17,10 @@ export function Footer() {
         {/* Left Brand & Copyright */}
         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
           <span className="font-extrabold tracking-tight text-white">
-            Movie<span className="text-red-500">Box</span>
+            Cine<span className="text-red-500">folio</span>
           </span>
           <span className="text-zinc-600">•</span>
-          <span>© {new Date().getFullYear()} MovieBox. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} Cinefolio. All rights reserved.</span>
         </div>
 
         {/* Right Minimal Nav Links */}

@@ -83,7 +83,7 @@ export default function ResetPasswordPage() {
               </div>
               <Link href="/">
                 <Button className="w-full rounded-xl bg-white py-3 text-xs font-bold text-zinc-950 hover:bg-zinc-200">
-                  Go to MovieBox
+                  Go to Cinefolio
                 </Button>
               </Link>
             </div>
@@ -99,7 +99,7 @@ export default function ResetPasswordPage() {
               </div>
               <Link href="/">
                 <Button className="w-full rounded-xl bg-white py-3 text-xs font-bold text-zinc-950 hover:bg-zinc-200">
-                  Back to MovieBox
+                  Back to Cinefolio
                 </Button>
               </Link>
             </div>

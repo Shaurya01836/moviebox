@@ -76,8 +76,8 @@ export function Navbar() {
           {/* Top Left Brand Logo (Desktop Only) */}
           <Link href="/" className="hidden md:flex items-center group select-none">
             <div className="flex items-center px-4 py-1.5 rounded-full transition-all active:scale-95">
-              <span className="text-lg font-bold tracking-tight text-white">
-                Movie<span className="text-red-500 font-bold"> Box</span>
+              <span className="text-2xl font-display font-extrabold tracking-tight text-white">
+                Cine<span className="text-red-500">folio</span>
               </span>
             </div>
           </Link>

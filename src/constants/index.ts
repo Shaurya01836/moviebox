@@ -1,4 +1,4 @@
-export const APP_NAME = 'MovieBox';
+export const APP_NAME = 'Cinefolio';
 export const APP_DESCRIPTION = 'Modern movie and TV show discovery, watchlist, and review platform.';
 
 export const MEDIA_TYPES = {
