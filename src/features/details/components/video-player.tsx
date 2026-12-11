@@ -61,7 +61,7 @@ const PROVIDERS: PlayerProvider[] = [
         let searchTitle = mediaTitle || '';
         if (season && season > 1) searchTitle += ` Season ${season}`;
         
-        const query = `
+        const searchQuery = `
           query ($search: String) {
             Media (search: $search, type: ANIME, sort: SEARCH_MATCH) {
               id
@@ -72,11 +72,55 @@ const PROVIDERS: PlayerProvider[] = [
         const res = await fetch('https://graphql.anilist.co', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ query, variables: { search: searchTitle } })
+          body: JSON.stringify({ query: searchQuery, variables: { search: searchTitle } })
         });
         
         const data = await res.json();
-        const anilistId = data?.data?.Media?.id;
+        let anilistId = data?.data?.Media?.id;
+
+        // Fallback: if Season N search failed, find Season 1 and walk SEQUEL relations
+        if (!anilistId && season && season > 1 && mediaTitle) {
+          const baseRes = await fetch('https://graphql.anilist.co', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ query: searchQuery, variables: { search: mediaTitle } })
+          });
+          const baseData = await baseRes.json();
+          let currentId = baseData?.data?.Media?.id;
+
+          const sequelQuery = `
+            query ($id: Int) {
+              Media (id: $id, type: ANIME) {
+                relations {
+                  edges {
+                    relationType
+                    node {
+                      id
+                      type
+                      format
+                    }
+                  }
+                }
+              }
+            }
+          `;
+
+          for (let s = 1; s < season && currentId; s++) {
+            const relRes = await fetch('https://graphql.anilist.co', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ query: sequelQuery, variables: { id: currentId } })
+            });
+            const relData = await relRes.json();
+            const edges = relData?.data?.Media?.relations?.edges || [];
+            const sequel =
+              edges.find((e: any) => e.relationType === 'SEQUEL' && e.node?.type === 'ANIME' && e.node?.format === 'TV') ||
+              edges.find((e: any) => e.relationType === 'SEQUEL' && e.node?.type === 'ANIME');
+            currentId = sequel?.node?.id;
+          }
+
+          if (currentId) anilistId = currentId;
+        }
         
         if (anilistId) {
           let url = `https://aniembed.se/e/${anilistId}/${episode}?lang=sub&autoplay=1`;
