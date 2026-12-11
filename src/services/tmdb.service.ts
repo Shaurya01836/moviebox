@@ -4,9 +4,12 @@ import { RawTmdbMediaItem, RawTmdbSearchResponse, SearchResponse, SearchResultIt
 
 export class TmdbService {
   private static async fetchWithRetry(url: string, options: RequestInit = {}, retries = 3): Promise<Response> {
+    const fetchOptions: RequestInit = options.cache
+      ? options
+      : { next: { revalidate: 3600 }, ...options };
     for (let i = 0; i < retries; i++) {
       try {
-        return await fetch(url, options);
+        return await fetch(url, fetchOptions);
       } catch (error: any) {
         const isEconnReset = error?.cause?.code === 'ECONNRESET' || error?.code === 'ECONNRESET' || error?.message?.includes('ECONNRESET');
         if (isEconnReset && i < retries - 1) {

@@ -21,6 +21,7 @@ body {
   overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior-y: none;
+  touch-action: manipulation;
 }
 
 h1, h2, h3, .font-display {
@@ -51,19 +52,17 @@ h1, h2, h3, .font-display {
 @keyframes pageTransitionIn {
   0% {
     opacity: 0;
-    transform: translateY(8px) scale(0.995);
-    filter: blur(3px);
+    transform: translateY(6px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0px);
+    transform: translateY(0);
   }
 }
 
 .animate-page-transition {
-  animation: pageTransitionIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  will-change: opacity, transform, filter;
+  animation: pageTransitionIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: opacity, transform;
 }
 
 /* Respect the OS motion preference: keep the page usable, drop the movement. */
