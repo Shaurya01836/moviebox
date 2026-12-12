@@ -4,9 +4,10 @@ import { Badge } from '@/components/ui/badge';
 interface GenreBarProps {
   genres: { id: number; name: string }[];
   activeGenreId?: string;
+  basePath?: string;
 }
 
-export function GenreBar({ genres, activeGenreId }: GenreBarProps) {
+export function GenreBar({ genres, activeGenreId, basePath = '/' }: GenreBarProps) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
@@ -16,7 +17,7 @@ export function GenreBar({ genres, activeGenreId }: GenreBarProps) {
         {genres.map((genre) => {
           const isActive = activeGenreId === genre.id.toString();
           return (
-            <Link key={genre.id} href={isActive ? '/' : `/?genre=${genre.id}`} scroll={false} className="shrink-0">
+            <Link key={genre.id} href={isActive ? basePath : `${basePath}?genre=${genre.id}`} scroll={false} className="shrink-0">
               <Badge
                 variant="glass"
                 className={`cursor-pointer whitespace-nowrap px-3.5 py-1.5 sm:px-4 sm:py-2 text-xs font-medium transition-all select-none ${

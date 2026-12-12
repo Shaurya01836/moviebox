@@ -1,6 +1,8 @@
 import { VidLinkPlayer } from '@/features/details/components/video-player';
 import { TmdbService } from '@/services/tmdb.service';
 
+export const revalidate = 3600;
+
 interface PlayAnimePageProps {
   params: Promise<{
     id: string;

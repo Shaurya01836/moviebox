@@ -478,4 +478,41 @@ export class TmdbService {
       return [];
     }
   }
+
+  static async getAnimeGenres(): Promise<{ id: number; name: string }[]> {
+    const apiKey = env.tmdb.apiKey || '62513680a70453f584b71ef5945ccc61';
+    const url = `${env.tmdb.baseUrl}/genre/tv/list?api_key=${apiKey}`;
+
+    try {
+      const res = await this.fetchWithRetry(url, { next: { revalidate: 86400 } });
+      if (!res.ok) return [];
+
+      const data = await res.json();
+      return (data.genres || []).filter((g: { id: number; name: string }) => g.id !== 16);
+    } catch (err) {
+      console.error('Error fetching TMDB anime genres:', err);
+      return [];
+    }
+  }
+
+  static async getAnimeByGenre(genreId: string, page = 1): Promise<Movie[]> {
+    const apiKey = env.tmdb.apiKey || '62513680a70453f584b71ef5945ccc61';
+    const url = `${env.tmdb.baseUrl}/discover/tv?api_key=${apiKey}&with_original_language=ja&with_genres=16,${genreId}&sort_by=popularity.desc&page=${page}`;
+
+    try {
+      const res = await this.fetchWithRetry(url, { next: { revalidate: 3600 } });
+      if (!res.ok) return [];
+
+      const data: RawTmdbSearchResponse = await res.json();
+      const rawList = (data.results || []).map((item) => {
+        const movie = this.mapTmdbItemToMovie({ ...item, media_type: 'tv' });
+        movie.mediaKind = 'anime';
+        return movie;
+      });
+      return Array.from(new Map(rawList.map(item => [item.id, item])).values());
+    } catch (err) {
+      console.error(`Error fetching TMDB anime for genre ${genreId}:`, err);
+      return [];
+    }
+  }
 }

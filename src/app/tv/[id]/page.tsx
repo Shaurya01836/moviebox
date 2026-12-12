@@ -4,6 +4,8 @@ import { HeroDetails } from '@/features/details/components/hero-details';
 import { CastSlider } from '@/features/details/components/cast-slider';
 import { TvEpisodes } from '@/features/details/components/tv-episodes';
 
+export const revalidate = 3600;
+
 interface TvPageProps {
   params: Promise<{
     id: string;

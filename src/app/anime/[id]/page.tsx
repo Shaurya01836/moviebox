@@ -9,6 +9,8 @@ export const metadata: Metadata = {
   title: 'Anime Details | Cinefolio',
 };
 
+export const revalidate = 3600;
+
 interface AnimeDetailsPageProps {
   params: Promise<{
     id: string;

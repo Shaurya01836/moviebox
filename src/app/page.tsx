@@ -5,6 +5,8 @@ import { MovieSection } from '@/features/movies/components/movie-section';
 import { GenreBar } from '@/features/movies/components/genre-bar';
 import { TmdbService } from '@/services/tmdb.service';
 
+export const revalidate = 3600;
+
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const params = await searchParams;
   const activeGenreId = typeof params?.genre === 'string' ? params.genre : undefined;
@@ -35,7 +37,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       {/* Hero Spotlight Section (Full Width) */}
       <HeroBanner movies={featuredMovies} />
 
-      <div className="mx-auto max-w-7xl px-4 mt-8 space-y-12 sm:px-6 lg:px-8">
+      <div className="max-w-[1600px] mx-auto px-4 sm:px-10 lg:px-16 mt-8 space-y-12">
         {/* Genre Exploration Bar */}
         <GenreBar genres={genres} activeGenreId={activeGenreId} />
 
@@ -50,15 +52,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             {/* Trending Movies Carousel / Section */}
             <MovieSection
               title="Trending Right Now"
-              subtitle="The most watched blockbusters across the platform this week"
-              movies={trendingMovies.slice(0, 12)}
+              movies={trendingMovies}
             />
 
             {/* Popular Movies Section */}
             <MovieSection
               title="Popular Movies"
-              subtitle="Top community rated films and critical favorites from TMDB"
-              movies={popularMovies.slice(0, 12)}
+              movies={popularMovies}
             />
           </>
         )}

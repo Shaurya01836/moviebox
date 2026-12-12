@@ -2,6 +2,8 @@ import { VidLinkPlayer } from '@/features/details/components/video-player';
 import { BackButton } from '@/components/shared/back-button';
 import { TmdbService } from '@/services/tmdb.service';
 
+export const revalidate = 3600;
+
 interface PlayTvPageProps {
   params: Promise<{
     id: string;
