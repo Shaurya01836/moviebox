@@ -50,6 +50,7 @@ export function HeroDetails({ media, mediaKind }: HeroDetailsProps) {
           alt={media.title}
           fill
           priority
+          quality={90}
           className="object-cover object-top opacity-70"
           sizes="100vw"
         />

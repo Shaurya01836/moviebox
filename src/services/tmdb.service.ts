@@ -26,14 +26,14 @@ export class TmdbService {
     if (!path) {
       return 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=800&auto=format&fit=crop';
     }
-    return `${env.tmdb.imageBaseUrl}/w500${path}`;
+    return `${env.tmdb.imageBaseUrl}/w780${path}`;
   }
 
   private static getBackdropUrl(path?: string | null): string {
     if (!path) {
       return 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=1920&auto=format&fit=crop';
     }
-    return `${env.tmdb.imageBaseUrl}/w1280${path}`;
+    return `${env.tmdb.imageBaseUrl}/original${path}`;
   }
 
   private static mapTmdbItemToMovie(item: RawTmdbMediaItem): Movie {

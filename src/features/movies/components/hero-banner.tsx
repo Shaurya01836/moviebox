@@ -115,6 +115,7 @@ export function HeroBanner({ movies }: HeroBannerProps) {
                       alt={movie.title}
                       fill
                       priority={index === 0}
+                      quality={90}
                       className="object-cover object-center filter brightness-[0.99] saturate-[1.0] pointer-events-none"
                       sizes="100vw"
                     />
@@ -126,6 +127,7 @@ export function HeroBanner({ movies }: HeroBannerProps) {
                     alt={movie.title}
                     fill
                     priority={index === 0}
+                    quality={90}
                     className="object-cover object-top filter brightness-[0.99] saturate-[1.0] pointer-events-none"
                     sizes="100vw"
                   />
