@@ -236,7 +236,7 @@ export class TmdbService {
   static async getMovieDetails(id: string): Promise<MovieDetails | null> {
     try {
       const apiKey = env.tmdb.apiKey || '62513680a70453f584b71ef5945ccc61';
-      const url = `${env.tmdb.baseUrl}/movie/${id}?api_key=${apiKey}&append_to_response=credits,images&include_image_language=en,ja,null`;
+      const url = `${env.tmdb.baseUrl}/movie/${id}?api_key=${apiKey}&append_to_response=credits,images,recommendations,similar&include_image_language=en,ja,null`;
 
       const res = await this.fetchWithRetry(url, {
         next: { revalidate: 3600 },
@@ -285,7 +285,12 @@ export class TmdbService {
           name: c.name,
           character: c.character,
           profilePath: c.profile_path ? this.getPosterUrl(c.profile_path) : ''
-        })) || []
+        })) || [],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        recommendations: (data.recommendations?.results?.length ? data.recommendations.results : data.similar?.results || [])
+          .slice(0, 18)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          .map((item: any) => this.mapTmdbItemToMovie({ ...item, media_type: 'movie' }))
       };
     } catch (err) {
       console.error(`Error fetching movie details for id ${id}:`, err);
@@ -296,7 +301,7 @@ export class TmdbService {
   static async getTvDetails(id: string): Promise<TvDetails | null> {
     try {
       const apiKey = env.tmdb.apiKey || '62513680a70453f584b71ef5945ccc61';
-      const url = `${env.tmdb.baseUrl}/tv/${id}?api_key=${apiKey}&append_to_response=credits,images&include_image_language=en,ja,null`;
+      const url = `${env.tmdb.baseUrl}/tv/${id}?api_key=${apiKey}&append_to_response=credits,images,recommendations,similar&include_image_language=en,ja,null`;
 
       const res = await this.fetchWithRetry(url, {
         next: { revalidate: 3600 },
@@ -353,7 +358,18 @@ export class TmdbService {
           name: c.name,
           character: c.character,
           profilePath: c.profile_path ? this.getPosterUrl(c.profile_path) : ''
-        })) || []
+        })) || [],
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        recommendations: (data.recommendations?.results?.length ? data.recommendations.results : data.similar?.results || [])
+          .slice(0, 18)
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          .map((item: any) => {
+            const movie = this.mapTmdbItemToMovie({ ...item, media_type: 'tv' });
+            if (item.original_language === 'ja' && item.genre_ids?.includes(16)) {
+              movie.mediaKind = 'anime';
+            }
+            return movie;
+          })
       };
     } catch (err) {
       console.error(`Error fetching TV details for id ${id}:`, err);

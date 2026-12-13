@@ -3,6 +3,7 @@ import { TmdbService } from '@/services/tmdb.service';
 import { HeroDetails } from '@/features/details/components/hero-details';
 import { CastSlider } from '@/features/details/components/cast-slider';
 import { TvEpisodes } from '@/features/details/components/tv-episodes';
+import { RelatedMediaSlider } from '@/features/details/components/related-media-slider';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -35,6 +36,7 @@ export default async function AnimeDetailsPage({ params }: AnimeDetailsPageProps
     <main className="min-h-screen bg-[#10161a] pb-32">
       <HeroDetails media={animeShow} mediaKind="anime" />
       <CastSlider cast={animeShow.cast} />
+      <RelatedMediaSlider items={animeShow.recommendations} />
       
       {validSeasons.length > 0 && (
         <TvEpisodes tmdbId={id} seasons={validSeasons} allEpisodes={allEpisodes} fallbackImage={animeShow.backdropPath} mediaKind="anime" />

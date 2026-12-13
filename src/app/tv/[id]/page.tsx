@@ -3,6 +3,7 @@ import { TmdbService } from '@/services/tmdb.service';
 import { HeroDetails } from '@/features/details/components/hero-details';
 import { CastSlider } from '@/features/details/components/cast-slider';
 import { TvEpisodes } from '@/features/details/components/tv-episodes';
+import { RelatedMediaSlider } from '@/features/details/components/related-media-slider';
 
 export const revalidate = 3600;
 
@@ -30,6 +31,7 @@ export default async function TvPage({ params }: TvPageProps) {
     <div className="min-h-screen bg-[#10161a] pb-32">
       <HeroDetails media={tvShow} mediaKind="tv" />
       <CastSlider cast={tvShow.cast} />
+      <RelatedMediaSlider items={tvShow.recommendations} />
       
       {validSeasons.length > 0 && (
         <TvEpisodes tmdbId={id} seasons={validSeasons} allEpisodes={allEpisodes} fallbackImage={tvShow.backdropPath} />

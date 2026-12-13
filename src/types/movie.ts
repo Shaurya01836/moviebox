@@ -55,6 +55,7 @@ export interface MovieDetails extends Movie {
   cast?: { id: number; name: string; character: string; profilePath: string }[];
   director?: string;
   originalLanguage?: string;
+  recommendations?: Movie[];
 }
 
 export interface TvDetails extends Movie {
@@ -68,6 +69,7 @@ export interface TvDetails extends Movie {
   originalLanguage?: string;
   networks?: string[];
   seasons?: TvSeason[];
+  recommendations?: Movie[];
 }
 
 export interface FilterOptions {
