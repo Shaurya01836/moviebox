@@ -31,11 +31,12 @@ export default async function TvPage({ params }: TvPageProps) {
     <div className="min-h-screen bg-[#10161a] pb-32">
       <HeroDetails media={tvShow} mediaKind="tv" />
       <CastSlider cast={tvShow.cast} />
-      <RelatedMediaSlider items={tvShow.recommendations} />
       
       {validSeasons.length > 0 && (
         <TvEpisodes tmdbId={id} seasons={validSeasons} allEpisodes={allEpisodes} fallbackImage={tvShow.backdropPath} />
       )}
+
+      <RelatedMediaSlider items={tvShow.recommendations} />
     </div>
   );
 }
