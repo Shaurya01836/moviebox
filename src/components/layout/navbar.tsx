@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Home, Bookmark, Calendar, BarChart3, Search, User, LogOut, Settings, Folder, History, Film } from 'lucide-react';
+import { Home, Bookmark, BarChart3, Search, LogIn, LogOut, Settings, History, Film } from 'lucide-react';
 import { MobileNav } from './mobile-nav';
 import { useAuth } from '@/features/auth/context/auth-context';
 import { useProfile } from '@/features/profile/context/profile-context';
@@ -39,14 +39,12 @@ export function Navbar() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [pathname, router]);
 
-  const headerClasses = 'fixed top-0 z-50 w-full py-2 bg-transparent border-transparent transition-all duration-300';
+  const headerClasses = 'fixed top-0 z-50 w-full py-1.5 md:py-2 bg-transparent border-transparent pointer-events-none';
 
   const navItems = [
     { title: 'Home', href: '/', icon: Home },
     { title: 'Anime', href: '/anime', icon: Film },
     { title: 'My Library', href: '/watchlist', icon: Bookmark },
-    { title: 'History', href: '/history', icon: History },
-    { title: 'Analytics', href: '/stats', icon: BarChart3 },
   ];
 
   const handleOpenAuth = (mode: 'login' | 'register') => {
@@ -62,9 +60,9 @@ export function Navbar() {
   return (
     <>
       <header className={`${headerClasses} pt-[env(safe-area-inset-top)]`}>
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-12 md:h-16 max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
           {/* Top Left Brand Logo (Desktop Only) */}
-          <Link href="/" className="hidden md:flex items-center group select-none">
+          <Link href="/" className="hidden md:flex items-center group select-none pointer-events-auto">
             <div className="flex items-center px-4 py-1.5 rounded-full transition-all active:scale-95">
               <span className="text-2xl font-display font-extrabold tracking-tight text-white">
                 Cine<span className="text-red-500">folio</span>
@@ -72,9 +70,9 @@ export function Navbar() {
             </div>
           </Link>
 
-          {/* Right Glassmorphic Floating Pill Header Navigation */}
-          <div className="hidden md:flex items-center">
-            <nav className="flex items-center gap-1 rounded-full border border-white/15 bg-white/10 p-1.5 backdrop-blur-2xl shadow-xl shadow-black/30">
+          {/* Right Cinejoy-style Glassmorphic Floating Pill Header Navigation */}
+          <div className="hidden md:flex items-center pointer-events-auto">
+            <nav className="flex items-center gap-0.5 rounded-full border border-white/15 bg-zinc-950/65 p-1 backdrop-blur-xl shadow-2xl shadow-black/40">
               {navItems.map((item) => {
                 const isActive = pathname === item.href;
                 const Icon = item.icon;
@@ -83,118 +81,156 @@ export function Navbar() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-300 select-none ${isActive
-                      ? 'bg-white text-zinc-950 shadow-md scale-100'
-                      : 'text-zinc-300 hover:text-white hover:bg-white/10'
-                      }`}
+                    className={`flex items-center gap-1.5 rounded-full px-4 py-2 text-[13px] font-medium transition-colors select-none ${
+                      isActive
+                        ? 'bg-white text-zinc-950 font-semibold shadow-sm'
+                        : 'text-zinc-200 hover:text-white hover:bg-white/10'
+                    }`}
                   >
-                    {isActive && <Icon className="h-3.5 w-3.5 fill-zinc-950 text-zinc-950" />}
+                    {isActive && <Icon className="h-3.5 w-3.5 text-zinc-950 stroke-[2.2]" />}
                     <span>{item.title}</span>
                   </Link>
                 );
               })}
 
-              {/* Divider */}
-              <div className="mx-1.5 h-4 w-px bg-white/20" />
+              {/* Subtle Divider */}
+              <div className="mx-1.5 h-5 w-px bg-white/15" />
 
-              {/* Professional Search Page Link / Trigger */}
+              {/* Search Icon Link */}
               <Link
                 href="/search"
-                className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-all duration-300 ${pathname === '/search'
-                  ? 'bg-white text-zinc-950 shadow-md'
-                  : 'text-zinc-300 hover:bg-white/15 hover:text-white'
-                  }`}
+                className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${
+                  pathname === '/search'
+                    ? 'bg-white text-zinc-950 shadow-sm'
+                    : 'text-zinc-200 hover:bg-white/10 hover:text-white'
+                }`}
+                aria-label="Search"
                 title="Search (Ctrl+K)"
               >
-                <Search className="h-3.5 w-3.5" />
-                <span className="text-[10px] font-mono bg-white/10 px-1.5 py-0.5 rounded border border-white/10 hidden sm:block">Ctrl K</span>
+                <Search className="h-4 w-4" />
               </Link>
 
-              {/* Profile & Account Dropdown Trigger */}
-              {user ? (
-                <div className="relative">
-                  <button
-                    onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                    className="flex items-center gap-2 rounded-full bg-white/10 pl-1.5 pr-3 py-1 text-xs font-semibold text-zinc-200 hover:bg-white/20 transition-all cursor-pointer border border-white/15 backdrop-blur-md shadow-lg"
-                    aria-label="Profile menu"
+              {/* Settings / Account Menu Dropdown */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+                  className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors cursor-pointer ${
+                    isDropdownOpen
+                      ? 'bg-white/15 text-white'
+                      : 'text-zinc-200 hover:bg-white/10 hover:text-white'
+                  }`}
+                  aria-label="Menu"
+                  aria-expanded={isDropdownOpen}
+                >
+                  <Settings className="h-4 w-4" />
+                </button>
+
+                {isDropdownOpen && (
+                  <div
+                    className="absolute right-0 mt-2.5 w-56 rounded-2xl border border-white/15 bg-zinc-950/85 p-1.5 shadow-2xl shadow-black/60 backdrop-blur-xl z-50"
+                    onMouseLeave={() => setIsDropdownOpen(false)}
                   >
-                    <div className="flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-xs shadow-md overflow-hidden p-0.5">
-                      <img
-                        src={getAvatarOption(activeProfile?.avatarUrl).url}
-                        alt="Avatar"
-                        className="h-full w-full object-cover rounded-full"
-                      />
-                    </div>
-                    <span className="max-w-[80px] truncate">{activeProfile?.name || 'Profile'}</span>
-                  </button>
-
-                  {/* Dropdown Menu with Enhanced Glassmorphism */}
-                  {isDropdownOpen && (
-                    <div
-                      className="absolute right-0 mt-2 w-60 rounded-2xl border border-white/15 bg-zinc-950/75 p-2 shadow-2xl backdrop-blur-2xl backdrop-saturate-150 animate-in zoom-in-95 duration-150 z-50 shadow-black/80"
-                      onMouseLeave={() => setIsDropdownOpen(false)}
-                    >
-                      {/* Active Profile Info Header */}
-                      <div className="flex items-center gap-3 p-2.5 border-b border-white/10">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-600 shadow-md overflow-hidden p-0.5">
-                          <img
-                            src={getAvatarOption(activeProfile?.avatarUrl).url}
-                            alt="Avatar"
-                            className="h-full w-full object-cover rounded-full"
-                          />
+                    {user ? (
+                      <>
+                        {/* Active Profile Header */}
+                        <div className="flex items-center gap-2.5 px-3 py-2.5 border-b border-white/10 mb-1">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-600 shadow-sm overflow-hidden p-0.5">
+                            <img
+                              src={getAvatarOption(activeProfile?.avatarUrl).url}
+                              alt="Avatar"
+                              className="h-full w-full object-cover rounded-full"
+                            />
+                          </div>
+                          <div className="overflow-hidden">
+                            <p className="text-xs font-semibold text-white truncate">{activeProfile?.name || 'Profile'}</p>
+                            <p className="text-[10px] text-zinc-400 truncate">{user.email}</p>
+                          </div>
                         </div>
-                        <div className="overflow-hidden">
-                          <p className="text-xs font-bold text-white truncate">{activeProfile?.name || 'User Profile'}</p>
-                          <p className="text-[10px] text-zinc-400 truncate">{user.email}</p>
-                        </div>
-                      </div>
 
-                      <div className="pt-1.5 space-y-1">
                         <button
+                          type="button"
                           onClick={() => {
                             setIsDropdownOpen(false);
                             setIsPickerOpen(true);
                           }}
-                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-zinc-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium text-zinc-200 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
                         >
                           <Settings className="h-4 w-4 text-zinc-400" />
-                          <span>Manage Profile & Settings</span>
+                          <span>Settings</span>
                         </button>
-
+                      </>
+                    ) : (
+                      <div className="border-b border-white/10 pb-1 mb-1">
                         <button
+                          type="button"
+                          onClick={() => {
+                            setIsDropdownOpen(false);
+                            handleOpenAuth('login');
+                          }}
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium text-zinc-200 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                        >
+                          <LogIn className="h-4 w-4 text-zinc-400" />
+                          <span>Login</span>
+                        </button>
+                      </div>
+                    )}
+
+                    <Link
+                      href="/history"
+                      onClick={() => setIsDropdownOpen(false)}
+                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition-colors ${
+                        pathname === '/history'
+                          ? 'bg-white/10 text-white'
+                          : 'text-zinc-200 hover:bg-white/10 hover:text-white'
+                      }`}
+                    >
+                      <History className="h-4 w-4 text-zinc-400" />
+                      <span>Watch History</span>
+                    </Link>
+
+                    <Link
+                      href="/stats"
+                      onClick={() => setIsDropdownOpen(false)}
+                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium transition-colors ${
+                        pathname === '/stats'
+                          ? 'bg-white/10 text-white'
+                          : 'text-zinc-200 hover:bg-white/10 hover:text-white'
+                      }`}
+                    >
+                      <BarChart3 className="h-4 w-4 text-zinc-400" />
+                      <span>Analytics</span>
+                    </Link>
+
+                    {user && (
+                      <div className="border-t border-white/10 mt-1 pt-1">
+                        <button
+                          type="button"
                           onClick={() => {
                             setIsDropdownOpen(false);
                             clearActiveProfile();
                             signOut();
                           }}
-                          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-red-400 hover:bg-red-500/15 transition-colors border-t border-white/5 pt-2 cursor-pointer"
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-[13px] font-medium text-red-400 hover:bg-red-500/15 transition-colors cursor-pointer"
                         >
                           <LogOut className="h-4 w-4 text-red-400" />
                           <span>Sign Out</span>
                         </button>
                       </div>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <button
-                  onClick={() => handleOpenAuth('login')}
-                  className="flex items-center gap-1.5 rounded-full bg-red-600 px-4 py-1.5 text-xs font-bold text-white hover:bg-red-500 transition-all cursor-pointer shadow-lg shadow-red-950/50 active:scale-95 border border-red-500/30"
-                >
-                  <User className="h-3.5 w-3.5" />
-                  <span>Sign In</span>
-                </button>
-              )}
+                    )}
+                  </div>
+                )}
+              </div>
             </nav>
           </div>
 
-          {/* Mobile Top Header Actions with Frosted Glass Floating Pill */}
-          <div className="flex md:hidden items-center ml-auto">
-            <div className="flex items-center gap-1.5 rounded-full border border-white/15 bg-zinc-950/95 p-1.5 shadow-xl shadow-black/30">
+          {/* Mobile Top Header Actions - Compact Floating Pill */}
+          <div className="flex md:hidden items-center ml-auto pointer-events-auto">
+            <div className="flex items-center gap-1 rounded-full border border-white/15 bg-zinc-950/90 p-1 shadow-lg shadow-black/40 transform-gpu">
               <Link
                 href="/search"
-                className={`flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-full px-3 text-xs font-semibold transition-all ${pathname === '/search'
-                  ? 'bg-white text-zinc-950 shadow-md'
+                className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors active:scale-95 ${pathname === '/search'
+                  ? 'bg-white text-zinc-950 shadow-sm'
                   : 'text-zinc-300 hover:text-white'
                   }`}
                 aria-label="Search"
@@ -204,21 +240,24 @@ export function Navbar() {
 
               {user ? (
                 <button
+                  type="button"
                   onClick={() => {
                     clearActiveProfile();
                     signOut();
                   }}
-                  className="flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/10 text-red-400 hover:bg-red-500/20 active:scale-95 transition-all cursor-pointer"
+                  className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-red-400 hover:bg-red-500/20 active:scale-95 transition-colors cursor-pointer"
+                  aria-label="Log Out"
                   title="Log Out"
                 >
                   <LogOut className="h-3.5 w-3.5 text-red-400" />
                 </button>
               ) : (
                 <button
+                  type="button"
                   onClick={() => handleOpenAuth('login')}
-                  className="flex min-h-11 items-center gap-1 rounded-full bg-red-600 px-4 text-xs font-bold text-white hover:bg-red-500 transition-colors shadow-md cursor-pointer"
+                  className="flex h-8 items-center gap-1 rounded-full bg-red-600 px-3 text-[11px] font-bold text-white hover:bg-red-500 active:scale-95 transition-colors shadow-sm cursor-pointer"
                 >
-                  <User className="h-3.5 w-3.5" />
+                  <LogIn className="h-3 w-3" />
                   <span>Sign In</span>
                 </button>
               )}

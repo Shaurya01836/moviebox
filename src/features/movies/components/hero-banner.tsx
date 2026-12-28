@@ -14,10 +14,18 @@ interface HeroBannerProps {
 }
 
 export function HeroBanner({ movies }: HeroBannerProps) {
-  const [activeIndex, setActiveIndex] = useState(0);
+  const hasLoop = movies.length > 1;
+  const slides = hasLoop ? [movies[movies.length - 1], ...movies, movies[0]] : movies;
+
+  const [trackIndex, setTrackIndex] = useState(hasLoop ? 1 : 0);
+  const [disableTransition, setDisableTransition] = useState(false);
   const [modalPosition, setModalPosition] = useState<{ x: number; y: number; align?: 'top' | 'bottom' } | null>(null);
   const { getByMediaId } = useWatchlist();
   const pathname = usePathname();
+
+  const activeIndex = hasLoop
+    ? ((trackIndex - 1) % movies.length + movies.length) % movies.length
+    : 0;
 
   const hero = useRef<HTMLElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -48,8 +56,7 @@ export function HeroBanner({ movies }: HeroBannerProps) {
       setIsDragging(true);
     }
 
-    const atEdge = (activeIndex === 0 && dx > 0) || (activeIndex === movies.length - 1 && dx < 0);
-    track.current?.style.setProperty('--hero-drag', `${atEdge ? dx * 0.2 : dx}px`);
+    track.current?.style.setProperty('--hero-drag', `${dx}px`);
   }
 
   function endGesture(event: PointerEvent<HTMLElement>) {
@@ -64,9 +71,31 @@ export function HeroBanner({ movies }: HeroBannerProps) {
 
     const dx = event.clientX - start.x;
     if (Math.abs(dx) >= 50) {
-      setActiveIndex((index) => Math.max(0, Math.min(movies.length - 1, index + (dx < 0 ? 1 : -1))));
+      setTrackIndex((index) => {
+        const next = index + (dx < 0 ? 1 : -1);
+        return Math.max(0, Math.min(slides.length - 1, next));
+      });
     }
   }
+
+  function handleTransitionEnd() {
+    if (!hasLoop) return;
+    if (trackIndex === 0) {
+      setDisableTransition(true);
+      setTrackIndex(movies.length);
+    } else if (trackIndex === movies.length + 1) {
+      setDisableTransition(true);
+      setTrackIndex(1);
+    }
+  }
+
+  useEffect(() => {
+    if (!disableTransition) return;
+    const raf = requestAnimationFrame(() => {
+      requestAnimationFrame(() => setDisableTransition(false));
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [disableTransition]);
 
   useEffect(() => {
     const element = hero.current;
@@ -82,7 +111,7 @@ export function HeroBanner({ movies }: HeroBannerProps) {
 
       timer = setInterval(() => {
         if (gesture.current || element?.contains(document.activeElement)) return;
-        setActiveIndex((index) => (index + 1) % movies.length);
+        setTrackIndex((index) => (index >= slides.length - 1 ? 1 : index + 1));
       }, 6000);
     }
 
@@ -100,7 +129,7 @@ export function HeroBanner({ movies }: HeroBannerProps) {
       motion.removeEventListener('change', updateTimer);
       document.removeEventListener('visibilitychange', updateTimer);
     };
-  }, [movies.length, activeIndex, isDragging, modalPosition]);
+  }, [movies.length, slides.length, trackIndex, isDragging, modalPosition]);
 
   if (!movies || movies.length === 0) return null;
 
@@ -121,10 +150,12 @@ export function HeroBanner({ movies }: HeroBannerProps) {
     >
       <div
         ref={track}
-        className={`flex w-full ${isDragging ? '' : 'transition-transform duration-500 ease-out motion-reduce:transition-none'}`}
-        style={{ transform: `translateX(calc(-${activeIndex * 100}% + ${isDragging ? 'var(--hero-drag, 0px)' : '0px'}))` }}
+        onTransitionEnd={handleTransitionEnd}
+        className={`flex w-full ${isDragging || disableTransition ? '' : 'transition-transform duration-500 ease-out motion-reduce:transition-none'}`}
+        style={{ transform: `translateX(calc(-${trackIndex * 100}% + ${isDragging ? 'var(--hero-drag, 0px)' : '0px'}))` }}
       >
-        {movies.map((movie, index) => {
+        {slides.map((movie, slideIdx) => {
+          const index = hasLoop ? ((slideIdx - 1) % movies.length + movies.length) % movies.length : slideIdx;
           const genreText = movie.genres.length > 0 ? movie.genres.join(', ') : 'Action';
           const isLogged = Boolean(getByMediaId(movie.id));
 
@@ -132,18 +163,18 @@ export function HeroBanner({ movies }: HeroBannerProps) {
             alt: '',
             fill: true,
             sizes: '100vw',
-            loading: index === 0 ? 'eager' as const : 'lazy' as const,
+            loading: slideIdx === (hasLoop ? 1 : 0) ? 'eager' as const : 'lazy' as const,
           };
           const { props: backdrop } = getImageProps({
             ...imageOptions,
             src: movie.backdropPath,
             className: 'object-cover object-center md:object-top pointer-events-none',
-            fetchPriority: index === 0 ? 'high' : undefined,
+            fetchPriority: slideIdx === (hasLoop ? 1 : 0) ? 'high' : undefined,
           });
           const poster = movie.posterPath && getImageProps({ ...imageOptions, src: movie.posterPath }).props;
 
           return (
-            <div key={movie.id} inert={index !== activeIndex} className="relative w-full shrink-0 flex items-end">
+            <div key={`${movie.id}-${slideIdx}`} inert={slideIdx !== trackIndex} className="relative w-full shrink-0 flex items-end">
               <picture>
                 {poster && <source media="(width < 48rem)" srcSet={poster.srcSet ?? poster.src} sizes={poster.sizes} />}
                 {/* getImageProps generates the responsive sources for the picture element. */}
@@ -239,19 +270,39 @@ export function HeroBanner({ movies }: HeroBannerProps) {
         })}
       </div>
 
-      {/* Slide pagination */}
-      <div className="absolute bottom-2 inset-x-0 flex justify-center items-center z-20 md:inset-x-auto md:right-8">
-        {movies.map((_, index) => (
-          <button
-            key={index}
-            onClick={() => setActiveIndex(index)}
-            className="grid h-11 min-w-8 place-items-center"
-            aria-label={`Go to slide ${index + 1}`}
-            aria-current={index === activeIndex ? 'true' : undefined}
-          >
-            <span className={`h-1.5 rounded-full ${index === activeIndex ? 'w-5 bg-white' : 'w-1.5 bg-white/40'}`} />
-          </button>
-        ))}
+      {/* Slide pagination with animated progress bar */}
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-0.5 z-20 md:left-auto md:translate-x-0 md:bottom-14 md:right-12">
+        {movies.map((_, index) => {
+          const isActive = index === activeIndex;
+          const isCompleted = index < activeIndex;
+
+          return (
+            <button
+              key={index}
+              type="button"
+              onClick={() => setTrackIndex(hasLoop ? index + 1 : index)}
+              className="grid h-8 px-1 place-items-center cursor-pointer group/dot"
+              aria-label={`Go to slide ${index + 1}`}
+              aria-current={isActive ? 'true' : undefined}
+            >
+              {isActive ? (
+                <span className="relative h-1.5 w-6 sm:h-2 sm:w-7 rounded-full bg-white/35 overflow-hidden">
+                  <span
+                    key={activeIndex}
+                    className="block h-full w-full rounded-full bg-white origin-left animate-hero-progress"
+                    style={{ animationPlayState: isDragging ? 'paused' : 'running' }}
+                  />
+                </span>
+              ) : (
+                <span
+                  className={`h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full transition-colors ${
+                    isCompleted ? 'bg-white' : 'bg-white/35 group-hover/dot:bg-white/60'
+                  }`}
+                />
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* Watchlist Modal Editor */}

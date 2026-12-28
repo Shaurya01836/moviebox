@@ -75,6 +75,20 @@ h1, h2, h3, .font-display {
   animation: pageTransitionIn 0.18s ease-out;
 }
 
+@keyframes heroProgressFill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-hero-progress {
+  animation: heroProgressFill 6s linear forwards;
+  will-change: transform;
+}
+
 @media (pointer: coarse) {
   .animate-page-transition {
     animation: none;
