@@ -14,23 +14,19 @@ interface HeroBannerProps {
 }
 
 export function HeroBanner({ movies }: HeroBannerProps) {
-  const hasLoop = movies.length > 1;
-  const slides = hasLoop ? [movies[movies.length - 1], ...movies, movies[0]] : movies;
-
-  const [trackIndex, setTrackIndex] = useState(hasLoop ? 1 : 0);
-  const [disableTransition, setDisableTransition] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [modalPosition, setModalPosition] = useState<{ x: number; y: number; align?: 'top' | 'bottom' } | null>(null);
   const { getByMediaId } = useWatchlist();
   const pathname = usePathname();
 
-  const activeIndex = hasLoop
-    ? ((trackIndex - 1) % movies.length + movies.length) % movies.length
-    : 0;
-
   const hero = useRef<HTMLElement>(null);
-  const track = useRef<HTMLDivElement>(null);
   const gesture = useRef<{ id: number; x: number; y: number; dragging: boolean } | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
+
+  function goToSlide(nextIndex: number) {
+    if (movies.length === 0) return;
+    setActiveIndex(((nextIndex % movies.length) + movies.length) % movies.length);
+  }
 
   function onPointerDown(event: PointerEvent<HTMLElement>) {
     if (!event.isPrimary || event.button !== 0 || movies.length < 2) return;
@@ -50,13 +46,9 @@ export function HeroBanner({ movies }: HeroBannerProps) {
         gesture.current = null;
         return;
       }
-
       start.dragging = true;
-      event.currentTarget.setPointerCapture(event.pointerId);
-      setIsDragging(true);
+      setIsPaused(true);
     }
-
-    track.current?.style.setProperty('--hero-drag', `${dx}px`);
   }
 
   function endGesture(event: PointerEvent<HTMLElement>) {
@@ -65,41 +57,18 @@ export function HeroBanner({ movies }: HeroBannerProps) {
     gesture.current = null;
     if (!start.dragging) return;
 
-    // Let React restore the transition and clear the offset in the same commit.
-    setIsDragging(false);
+    setIsPaused(false);
     if (event.type !== 'pointerup') return;
 
     const dx = event.clientX - start.x;
-    if (Math.abs(dx) >= 50) {
-      setTrackIndex((index) => {
-        const next = index + (dx < 0 ? 1 : -1);
-        return Math.max(0, Math.min(slides.length - 1, next));
-      });
+    if (Math.abs(dx) >= 45) {
+      goToSlide(activeIndex + (dx < 0 ? 1 : -1));
     }
   }
-
-  function handleTransitionEnd() {
-    if (!hasLoop) return;
-    if (trackIndex === 0) {
-      setDisableTransition(true);
-      setTrackIndex(movies.length);
-    } else if (trackIndex === movies.length + 1) {
-      setDisableTransition(true);
-      setTrackIndex(1);
-    }
-  }
-
-  useEffect(() => {
-    if (!disableTransition) return;
-    const raf = requestAnimationFrame(() => {
-      requestAnimationFrame(() => setDisableTransition(false));
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [disableTransition]);
 
   useEffect(() => {
     const element = hero.current;
-    if (!element || movies.length <= 1 || isDragging || modalPosition) return;
+    if (!element || movies.length <= 1 || isPaused || modalPosition) return;
 
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let isVisible = false;
@@ -111,7 +80,7 @@ export function HeroBanner({ movies }: HeroBannerProps) {
 
       timer = setInterval(() => {
         if (gesture.current || element?.contains(document.activeElement)) return;
-        setTrackIndex((index) => (index >= slides.length - 1 ? 1 : index + 1));
+        setActiveIndex((index) => (index + 1) % movies.length);
       }, 6000);
     }
 
@@ -129,114 +98,122 @@ export function HeroBanner({ movies }: HeroBannerProps) {
       motion.removeEventListener('change', updateTimer);
       document.removeEventListener('visibilitychange', updateTimer);
     };
-  }, [movies.length, slides.length, trackIndex, isDragging, modalPosition]);
+  }, [movies.length, activeIndex, isPaused, modalPosition]);
 
   if (!movies || movies.length === 0) return null;
 
   return (
     <section
       ref={hero}
-      className="relative w-full overflow-hidden bg-zinc-950 select-none [touch-action:pan-y_pinch-zoom]"
+      className="relative w-full min-h-[85svh] md:min-h-[640px] lg:min-h-[720px] overflow-hidden bg-zinc-950 select-none [touch-action:pan-y_pinch-zoom]"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endGesture}
       onPointerCancel={endGesture}
-      onLostPointerCapture={(event) => {
-        if (event.target === event.currentTarget) endGesture(event);
-      }}
       onPointerLeave={(event) => {
         if (!gesture.current?.dragging) endGesture(event);
       }}
     >
-      <div
-        ref={track}
-        onTransitionEnd={handleTransitionEnd}
-        className={`flex w-full ${isDragging || disableTransition ? '' : 'transition-transform duration-500 ease-out motion-reduce:transition-none'}`}
-        style={{ transform: `translateX(calc(-${trackIndex * 100}% + ${isDragging ? 'var(--hero-drag, 0px)' : '0px'}))` }}
-      >
-        {slides.map((movie, slideIdx) => {
-          const index = hasLoop ? ((slideIdx - 1) % movies.length + movies.length) % movies.length : slideIdx;
-          const genreText = movie.genres.length > 0 ? movie.genres.join(', ') : 'Action';
-          const isLogged = Boolean(getByMediaId(movie.id));
+      {/* Crossfading Slides */}
+      {movies.map((movie, index) => {
+        const isActive = index === activeIndex;
+        const genreText = movie.genres.length > 0 ? movie.genres[0] : 'Action';
+        const isLogged = Boolean(getByMediaId(movie.id));
 
-          const imageOptions = {
-            alt: '',
-            fill: true,
-            sizes: '100vw',
-            loading: slideIdx === (hasLoop ? 1 : 0) ? 'eager' as const : 'lazy' as const,
-          };
-          const { props: backdrop } = getImageProps({
-            ...imageOptions,
-            src: movie.backdropPath,
-            className: 'object-cover object-center md:object-top pointer-events-none',
-            fetchPriority: slideIdx === (hasLoop ? 1 : 0) ? 'high' : undefined,
-          });
-          const poster = movie.posterPath && getImageProps({ ...imageOptions, src: movie.posterPath }).props;
+        const imageOptions = {
+          alt: '',
+          fill: true,
+          sizes: '100vw',
+          loading: index === 0 ? ('eager' as const) : ('lazy' as const),
+        };
+        const { props: backdrop } = getImageProps({
+          ...imageOptions,
+          src: movie.backdropPath,
+          className: 'object-cover object-center md:object-top pointer-events-none',
+          fetchPriority: index === 0 ? 'high' : undefined,
+        });
+        const poster = movie.posterPath && getImageProps({ ...imageOptions, src: movie.posterPath }).props;
 
-          return (
-            <div key={`${movie.id}-${slideIdx}`} inert={slideIdx !== trackIndex} className="relative w-full shrink-0 flex items-end">
-              <picture>
-                {poster && <source media="(width < 48rem)" srcSet={poster.srcSet ?? poster.src} sizes={poster.sizes} />}
-                {/* getImageProps generates the responsive sources for the picture element. */}
-                <img {...backdrop} alt="" draggable={false} />
-              </picture>
+        return (
+          <div
+            key={movie.id}
+            inert={!isActive}
+            aria-hidden={!isActive}
+            className={`absolute inset-0 w-full h-full flex items-end transition-opacity duration-700 ease-in-out motion-reduce:transition-none ${
+              isActive ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'
+            }`}
+          >
+            {/* Backdrop / Mobile Poster */}
+            <picture className="absolute inset-0 w-full h-full">
+              {poster && <source media="(width < 48rem)" srcSet={poster.srcSet ?? poster.src} sizes={poster.sizes} />}
+              {/* getImageProps generates the responsive sources for the picture element. */}
+              <img {...backdrop} alt="" draggable={false} />
+            </picture>
 
-              {/* Cinematic Vignette Overlay Gradients */}
-              <div className="absolute inset-0 z-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 md:via-zinc-950/10 to-transparent pointer-events-none" />
-              <div className="absolute inset-0 z-0 bg-gradient-to-r from-zinc-950/80 via-zinc-950/20 to-transparent md:w-2/3 pointer-events-none" />
+            {/* Cinematic Vignette Overlays */}
+            <div className="absolute inset-0 z-0 bg-gradient-to-t from-zinc-950 via-zinc-950/45 md:via-zinc-950/15 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 z-0 bg-gradient-to-r from-zinc-950/80 via-zinc-950/30 to-transparent md:w-3/5 pointer-events-none" />
 
-              {/* Content Container */}
-              <div className="relative z-10 flex min-h-[85svh] md:min-h-[580px] lg:min-h-[680px] flex-col justify-end px-4 sm:px-10 lg:px-16 pb-16 pt-[calc(5.5rem+env(safe-area-inset-top))] sm:pt-32 max-md:landscape:pt-[calc(4rem+env(safe-area-inset-top))] mx-auto max-w-7xl w-full">
-                <div className={`max-w-2xl w-full flex flex-col items-center md:items-start text-center md:text-left space-y-3 sm:space-y-5 max-md:landscape:space-y-2 transition-opacity duration-300 ${index === activeIndex ? 'opacity-100' : 'opacity-0'}`}>
-                  {/* Title */}
-                  {movie.logoPath ? (
-                    <div className="relative h-20 w-48 sm:h-28 sm:w-72 max-md:landscape:h-16 md:h-32 md:w-80 lg:h-40 lg:w-[450px] mb-1 sm:mb-2 drop-shadow-2xl pointer-events-none">
-                      <Image
-                        src={movie.logoPath}
-                        alt={movie.title}
-                        fill
-                        className="object-contain object-center md:object-left"
-                        sizes="(max-width: 768px) 240px, 450px"
-                        loading={index === 0 ? 'eager' : 'lazy'}
-                      />
-                    </div>
-                  ) : (
-                    <h1 className="text-3xl xs:text-4xl sm:text-5xl lg:text-7xl font-extrabold tracking-tight text-white drop-shadow-lg leading-tight break-words max-w-full max-md:landscape:text-2xl pointer-events-none">
-                      {movie.title}
-                    </h1>
-                  )}
-
-                  {/* Metadata Row */}
-                  <div className="flex flex-wrap justify-center md:justify-start items-center gap-2 sm:gap-3 text-[11px] sm:text-sm font-semibold text-zinc-200 drop-shadow pointer-events-none">
-                    <div className="flex items-center gap-1.5 text-amber-400 bg-amber-400/15 px-2 py-0.5 sm:py-1 rounded-md md:backdrop-blur-sm">
-                      <Star className="h-3 w-3 sm:h-4 sm:w-4 fill-amber-400 text-amber-400" />
-                      <span className="text-white font-bold">{movie.voteAverage}/10</span>
-                    </div>
-                    <span className="text-zinc-500">•</span>
-                    <div className="flex items-center gap-1.5">
-                      <Calendar className="h-3 w-3 sm:h-4 sm:w-4 text-zinc-400" />
-                      <span>{movie.releaseYear}</span>
-                    </div>
-                    <span className="text-zinc-500 hidden sm:inline">•</span>
-                    <div className="flex items-center gap-1.5">
-                      <Film className="h-3 w-3 sm:h-4 sm:w-4 text-zinc-400" />
-                      <span className="truncate max-w-[140px] sm:max-w-none">{genreText}</span>
-                    </div>
+            {/* Content Container aligned with navbar logo */}
+            <div className="relative z-10 flex w-full h-full max-w-[1600px] mx-auto flex-col justify-end md:justify-center px-4 sm:px-8 lg:px-12 pb-16 md:pb-8 pt-[calc(5.5rem+env(safe-area-inset-top))] md:pt-20">
+              <div
+                className={`max-w-[520px] w-full flex flex-col items-center md:items-start text-center md:text-left space-y-3 sm:space-y-4 transition-all duration-700 ease-out motion-reduce:transition-none ${
+                  isActive ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3'
+                }`}
+              >
+                {/* Movie Logo / Title */}
+                {movie.logoPath ? (
+                  <div className="relative h-20 w-48 sm:h-28 sm:w-72 md:h-32 md:w-[360px] lg:h-36 lg:w-[410px] mb-1 drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)] pointer-events-none">
+                    <Image
+                      src={movie.logoPath}
+                      alt={movie.title}
+                      fill
+                      className="object-contain object-center md:object-left"
+                      sizes="(max-width: 768px) 240px, 410px"
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                    />
                   </div>
+                ) : (
+                  <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white drop-shadow-lg leading-tight break-words max-w-full pointer-events-none">
+                    {movie.title}
+                  </h1>
+                )}
 
-                  {/* Overview */}
-                  <p className="hidden sm:block max-md:landscape:hidden line-clamp-2 sm:line-clamp-3 text-xs sm:text-base text-zinc-300 leading-relaxed max-w-xl drop-shadow pointer-events-none">
-                    {movie.overview}
-                  </p>
+                {/* Metadata Row (clean Cinejoy style) */}
+                <div className="flex flex-wrap justify-center md:justify-start items-center gap-2.5 text-xs sm:text-[14px] font-medium text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.75)] pointer-events-none">
+                  <div className="flex items-center gap-1.5">
+                    <Star className="h-3.5 w-3.5 fill-white text-white" />
+                    <span className="font-semibold">{movie.voteAverage}</span>
+                  </div>
+                  <span className="text-white/45">•</span>
+                  <div className="flex items-center gap-1.5">
+                    <Calendar className="h-3.5 w-3.5 text-white/85" />
+                    <span>{movie.releaseYear}</span>
+                  </div>
+                  <span className="text-white/45">•</span>
+                  <div className="flex items-center gap-1.5">
+                    <Film className="h-3.5 w-3.5 text-white/85" />
+                    <span>{genreText}</span>
+                  </div>
+                </div>
 
-                  <div className="flex items-center justify-center md:justify-start gap-3 sm:gap-4 pt-3 sm:pt-4 w-full">
-                    <Link href={`/play/${(movie.mediaKind || 'movie') === 'movie' ? 'movie' : movie.mediaKind}/${movie.id}${(movie.mediaKind || 'movie') !== 'movie' ? '/1/1' : ''}?from=${encodeURIComponent(pathname)}`} draggable={false}
-                      className="flex min-h-11 flex-1 md:flex-none items-center justify-center gap-2 rounded-full bg-white px-5 sm:px-8 py-2.5 sm:py-3.5 text-xs sm:text-sm font-bold text-zinc-950 hover:bg-zinc-200 transition-all shadow-lg hover:scale-105 active:scale-95 cursor-pointer select-none"
-                    >
-                      <Play className="h-4 w-4 fill-zinc-950 text-zinc-950 ml-0.5" />
-                      Play
-                    </Link>
+                {/* Overview */}
+                <p className="hidden sm:block line-clamp-3 text-sm sm:text-[15.5px] font-semibold text-white/95 leading-[1.6] max-w-[490px] drop-shadow-[0_1px_8px_rgba(0,0,0,0.75)] pointer-events-none">
+                  {movie.overview}
+                </p>
 
+                {/* Action Buttons */}
+                <div className="flex items-center justify-center md:justify-start gap-2.5 sm:gap-3 pt-2 sm:pt-3 w-full">
+                  <Link
+                    href={`/play/${(movie.mediaKind || 'movie') === 'movie' ? 'movie' : movie.mediaKind}/${movie.id}${(movie.mediaKind || 'movie') !== 'movie' ? '/1/1' : ''}?from=${encodeURIComponent(pathname)}`}
+                    draggable={false}
+                    className="flex min-h-11 flex-1 md:flex-none items-center justify-center gap-2 rounded-full bg-white px-6 sm:px-7 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-zinc-200 transition-colors shadow-lg active:scale-95 cursor-pointer select-none"
+                  >
+                    <Play className="h-4 w-4 fill-zinc-950 text-zinc-950 ml-0.5" />
+                    Play
+                  </Link>
+
+                  <div className="flex items-center rounded-full border border-white/20 bg-white/12 md:backdrop-blur-md shadow-md overflow-hidden shrink-0">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -244,34 +221,37 @@ export function HeroBanner({ movies }: HeroBannerProps) {
                         setModalPosition({
                           x: rect.left,
                           y: rect.top - 8,
-                          align: 'bottom'
+                          align: 'bottom',
                         });
                       }}
-                      className={`flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full border transition-all hover:scale-105 active:scale-95 cursor-pointer shadow-md shrink-0 ${isLogged
-                        ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50 hover:bg-emerald-500/30'
-                        : 'bg-zinc-900/85 border-white/10 text-white hover:bg-zinc-800 hover:border-white/30 md:backdrop-blur-md'
-                        }`}
+                      className={`flex h-11 w-11 sm:h-11 sm:w-12 items-center justify-center transition-colors cursor-pointer ${
+                        isLogged ? 'text-emerald-400 hover:bg-emerald-500/20' : 'text-white hover:bg-white/10'
+                      }`}
                       title="Add to Watchlist"
                     >
-                      {isLogged ? <Check className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
+                      {isLogged ? <Check className="h-4.5 w-4.5" /> : <Plus className="h-4.5 w-4.5" />}
                     </button>
 
-                    <Link href={`/${(movie.mediaKind || 'movie') === 'movie' ? 'movies' : movie.mediaKind}/${movie.id}`} draggable={false}
-                      className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-zinc-900/85 border border-white/10 text-white hover:bg-zinc-800 hover:border-white/30 transition-all hover:scale-105 active:scale-95 cursor-pointer md:backdrop-blur-md shadow-md shrink-0"
+                    <div className="h-5 w-px bg-white/15" />
+
+                    <Link
+                      href={`/${(movie.mediaKind || 'movie') === 'movie' ? 'movies' : movie.mediaKind}/${movie.id}`}
+                      draggable={false}
+                      className="flex h-11 w-11 sm:h-11 sm:w-12 items-center justify-center text-white hover:bg-white/10 transition-colors"
                       aria-label="Details"
                     >
-                      <Info className="h-5 w-5" />
+                      <Info className="h-4.5 w-4.5" />
                     </Link>
                   </div>
                 </div>
               </div>
             </div>
-          );
-        })}
-      </div>
+          </div>
+        );
+      })}
 
-      {/* Slide pagination with animated progress bar */}
-      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-0.5 z-20 md:left-auto md:translate-x-0 md:bottom-14 md:right-12">
+      {/* Slide Pagination Dots aligned vertically with hero action row */}
+      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-0.5 z-20 md:left-auto md:translate-x-0 md:bottom-auto md:top-[66%] md:right-8 lg:right-12">
         {movies.map((_, index) => {
           const isActive = index === activeIndex;
           const isCompleted = index < activeIndex;
@@ -280,22 +260,22 @@ export function HeroBanner({ movies }: HeroBannerProps) {
             <button
               key={index}
               type="button"
-              onClick={() => setTrackIndex(hasLoop ? index + 1 : index)}
-              className="grid h-8 px-1 place-items-center cursor-pointer group/dot"
+              onClick={() => goToSlide(index)}
+              className="grid h-7 px-0.5 place-items-center cursor-pointer group/dot"
               aria-label={`Go to slide ${index + 1}`}
               aria-current={isActive ? 'true' : undefined}
             >
               {isActive ? (
-                <span className="relative h-1.5 w-6 sm:h-2 sm:w-7 rounded-full bg-white/35 overflow-hidden">
+                <span className="relative h-1.5 w-6 sm:w-7 rounded-full bg-white/35 overflow-hidden">
                   <span
                     key={activeIndex}
                     className="block h-full w-full rounded-full bg-white origin-left animate-hero-progress"
-                    style={{ animationPlayState: isDragging ? 'paused' : 'running' }}
+                    style={{ animationPlayState: isPaused ? 'paused' : 'running' }}
                   />
                 </span>
               ) : (
                 <span
-                  className={`h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full transition-colors ${
+                  className={`h-1.5 w-1.5 rounded-full transition-colors ${
                     isCompleted ? 'bg-white' : 'bg-white/35 group-hover/dot:bg-white/60'
                   }`}
                 />

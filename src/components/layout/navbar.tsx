@@ -60,7 +60,7 @@ export function Navbar() {
   return (
     <>
       <header className={`${headerClasses} pt-[env(safe-area-inset-top)]`}>
-        <div className="mx-auto flex h-12 md:h-16 max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-12 md:h-16 max-w-[1600px] items-center justify-between px-4 sm:px-8 lg:px-12">
           {/* Top Left Brand Logo (Desktop Only) */}
           <Link href="/" className="hidden md:flex items-center group select-none pointer-events-auto">
             <div className="flex items-center px-4 py-1.5 rounded-full transition-all active:scale-95">
