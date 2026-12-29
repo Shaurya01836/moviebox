@@ -63,9 +63,8 @@ export function Navbar() {
     <>
       <header className={`${headerClasses} pt-[env(safe-area-inset-top)]`}>
         <div className="mx-auto flex h-12 md:h-16 max-w-[1600px] items-center justify-between px-4 sm:px-8 lg:px-12">
-          {/* Top Left Brand Logo (Desktop Only) */}
-          <Link href="/" className="hidden md:flex items-center px-4 py-2 select-none pointer-events-auto transition-transform active:scale-95">
-            <Image src={logo} alt="Cinefolio home" width={43} height={48} className="h-12 w-auto" />
+          <Link href="/" className="flex min-w-11 items-center justify-center py-1 md:px-4 md:py-2 select-none pointer-events-auto transition-transform active:scale-95">
+            <Image src={logo} alt="Cinefolio home" width={43} height={48} className="h-10 w-auto md:h-12" />
           </Link>
 
           {/* Right Cinejoy-style Glassmorphic Floating Pill Header Navigation */}

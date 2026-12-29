@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, type PointerEvent } from 'react';
+import { startTransition, Suspense, use, useState, useEffect, useRef, type PointerEvent } from 'react';
 import { usePathname } from 'next/navigation';
 import Image, { getImageProps } from 'next/image';
 import Link from 'next/link';
@@ -11,9 +11,37 @@ import { useWatchlist } from '@/features/watchlist/context/watchlist-context';
 
 interface HeroBannerProps {
   movies: Movie[];
+  logos: Promise<string | undefined>[];
 }
 
-export function HeroBanner({ movies }: HeroBannerProps) {
+function HeroTitle({ title }: { title: string }) {
+  return (
+    <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white drop-shadow-lg leading-tight break-words max-w-full pointer-events-none">
+      {title}
+    </h1>
+  );
+}
+
+function HeroLogo({ title, logo, active }: { title: string; logo: Promise<string | undefined>; active: boolean }) {
+  const src = use(logo);
+  if (!src) return <HeroTitle title={title} />;
+  return (
+    <div className="relative h-20 w-48 sm:h-28 sm:w-72 md:h-32 md:w-[360px] lg:h-36 lg:w-[410px] mb-1 drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)] pointer-events-none">
+      <Image
+        src={src}
+        alt={title}
+        fill
+        className="object-contain object-center md:object-left"
+        sizes="(max-width: 768px) 240px, 410px"
+        loading={active ? 'eager' : 'lazy'}
+      />
+    </div>
+  );
+}
+
+export function HeroBanner({ movies, logos }: HeroBannerProps) {
+  const [firstImageReady, setFirstImageReady] = useState(false);
+  const [outgoingIndex, setOutgoingIndex] = useState<number | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [modalPosition, setModalPosition] = useState<{ x: number; y: number; align?: 'top' | 'bottom' } | null>(null);
   const { getByMediaId } = useWatchlist();
@@ -25,6 +53,7 @@ export function HeroBanner({ movies }: HeroBannerProps) {
 
   function goToSlide(nextIndex: number) {
     if (movies.length === 0) return;
+    setOutgoingIndex(activeIndex);
     setActiveIndex(((nextIndex % movies.length) + movies.length) % movies.length);
   }
 
@@ -80,6 +109,7 @@ export function HeroBanner({ movies }: HeroBannerProps) {
 
       timer = setInterval(() => {
         if (gesture.current || element?.contains(document.activeElement)) return;
+        setOutgoingIndex(null);
         setActiveIndex((index) => (index + 1) % movies.length);
       }, 6000);
     }
@@ -117,6 +147,9 @@ export function HeroBanner({ movies }: HeroBannerProps) {
       {/* Crossfading Slides */}
       {movies.map((movie, index) => {
         const isActive = index === activeIndex;
+        // Opacity alone still lets the browser download every full-screen slide.
+        const distance = (index - activeIndex + movies.length) % movies.length;
+        if (!isActive && index !== outgoingIndex && !(firstImageReady && (distance === 1 || distance === movies.length - 1))) return null;
         const genreText = movie.genres.length > 0 ? movie.genres[0] : 'Action';
         const isLogged = Boolean(getByMediaId(movie.id));
 
@@ -124,13 +157,13 @@ export function HeroBanner({ movies }: HeroBannerProps) {
           alt: '',
           fill: true,
           sizes: '100vw',
-          loading: index === 0 ? ('eager' as const) : ('lazy' as const),
+          loading: isActive ? ('eager' as const) : ('lazy' as const),
         };
         const { props: backdrop } = getImageProps({
           ...imageOptions,
-          src: movie.backdropPath,
+          src: movie.backdropPath.replace('image.tmdb.org/t/p/original/', 'image.tmdb.org/t/p/w1280/'),
           className: 'object-cover object-center md:object-top pointer-events-none',
-          fetchPriority: index === 0 ? 'high' : undefined,
+          fetchPriority: isActive ? 'high' : 'low',
         });
         const poster = movie.posterPath && getImageProps({ ...imageOptions, src: movie.posterPath }).props;
 
@@ -147,7 +180,10 @@ export function HeroBanner({ movies }: HeroBannerProps) {
             <picture className="absolute inset-0 w-full h-full">
               {poster && <source media="(width < 48rem)" srcSet={poster.srcSet ?? poster.src} sizes={poster.sizes} />}
               {/* getImageProps generates the responsive sources for the picture element. */}
-              <img {...backdrop} alt="" draggable={false} />
+              <img {...backdrop} alt="" draggable={false}
+                onLoad={() => setFirstImageReady(true)}
+                onError={() => setFirstImageReady(true)}
+              />
             </picture>
 
             {/* Cinematic Vignette Overlays */}
@@ -162,22 +198,9 @@ export function HeroBanner({ movies }: HeroBannerProps) {
                 }`}
               >
                 {/* Movie Logo / Title */}
-                {movie.logoPath ? (
-                  <div className="relative h-20 w-48 sm:h-28 sm:w-72 md:h-32 md:w-[360px] lg:h-36 lg:w-[410px] mb-1 drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)] pointer-events-none">
-                    <Image
-                      src={movie.logoPath}
-                      alt={movie.title}
-                      fill
-                      className="object-contain object-center md:object-left"
-                      sizes="(max-width: 768px) 240px, 410px"
-                      loading={index === 0 ? 'eager' : 'lazy'}
-                    />
-                  </div>
-                ) : (
-                  <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white drop-shadow-lg leading-tight break-words max-w-full pointer-events-none">
-                    {movie.title}
-                  </h1>
-                )}
+                <Suspense fallback={<HeroTitle title={movie.title} />}>
+                  <HeroLogo title={movie.title} logo={logos[index]} active={isActive} />
+                </Suspense>
 
                 {/* Metadata Row (clean Cinejoy style) */}
                 <div className="flex flex-wrap justify-center md:justify-start items-center gap-2.5 text-xs sm:text-[14px] font-medium text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.75)] pointer-events-none">
@@ -218,11 +241,11 @@ export function HeroBanner({ movies }: HeroBannerProps) {
                       type="button"
                       onClick={(e) => {
                         const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                        setModalPosition({
+                        startTransition(() => setModalPosition({
                           x: rect.left,
                           y: rect.top - 8,
                           align: 'bottom',
-                        });
+                        }));
                       }}
                       className={`flex h-11 w-11 sm:h-11 sm:w-12 items-center justify-center transition-colors cursor-pointer ${
                         isLogged ? 'text-emerald-400 hover:bg-emerald-500/20' : 'text-white hover:bg-white/10'
@@ -296,7 +319,7 @@ export function HeroBanner({ movies }: HeroBannerProps) {
           title: movies[activeIndex].title,
           posterPath: movies[activeIndex].posterPath,
           backdropPath: movies[activeIndex].backdropPath,
-          logoPath: movies[activeIndex].logoPath,
+          logoPath: modalPosition ? use(logos[activeIndex]) : undefined,
           releaseYear: movies[activeIndex].releaseYear,
           voteAverage: movies[activeIndex].voteAverage,
           genres: movies[activeIndex].genres,

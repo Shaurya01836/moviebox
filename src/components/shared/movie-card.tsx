@@ -18,6 +18,7 @@ interface MovieCardProps {
 }
 
 export function MovieCard({ movie, index, isPersonalCollection }: MovieCardProps) {
+  const [prefetchDetails, setPrefetchDetails] = React.useState(false);
   const [modalPosition, setModalPosition] = React.useState<{ x: number; y: number } | null>(null);
   const { getByMediaId } = useWatchlist();
   
@@ -42,7 +43,13 @@ export function MovieCard({ movie, index, isPersonalCollection }: MovieCardProps
       <div className="group relative flex flex-col space-y-2.5 transition-all">
         <div className="relative overflow-hidden rounded-2xl group">
           {/* Base link for the poster */}
-          <Link href={targetHref} className="block">
+          <Link
+            href={targetHref}
+            className="block"
+            prefetch={prefetchDetails ? true : null}
+            onMouseEnter={() => setPrefetchDetails(true)}
+            onFocus={() => setPrefetchDetails(true)}
+          >
             <Poster src={movie.posterPath} alt={movie.title} priority={index !== undefined && index < 2} />
           </Link>
 

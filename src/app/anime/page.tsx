@@ -3,7 +3,6 @@ import { HeroBanner } from '@/features/movies/components/hero-banner';
 import { MovieSection } from '@/features/movies/components/movie-section';
 import { GenreBar } from '@/features/movies/components/genre-bar';
 import { TmdbService } from '@/services/tmdb.service';
-import { Movie } from '@/types/movie';
 
 export const metadata: Metadata = {
   title: 'Anime | Cinefolio',
@@ -17,34 +16,23 @@ export default async function AnimePage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const activeGenreId = typeof params?.genre === 'string' ? params.genre : undefined;
 
-  const [genres, trending] = await Promise.all([
+  const [genres, trending, popular] = await Promise.all([
     TmdbService.getAnimeGenres(),
     TmdbService.getTrendingAnime(1),
+    activeGenreId ? TmdbService.getAnimeByGenre(activeGenreId) : TmdbService.getPopularAnime(1),
   ]);
-
-  // Try to get logos for the hero banner movies
-  const heroMovies = await TmdbService.populateLogosForMovies(trending.slice(0, 10));
-
-  let genreResults: Movie[] | null = null;
-  let popular: Movie[] = [];
-  let selectedGenreName = '';
-
-  if (activeGenreId) {
-    genreResults = await TmdbService.getAnimeByGenre(activeGenreId);
-    selectedGenreName = genres.find((g) => g.id.toString() === activeGenreId)?.name || 'Genre';
-  } else {
-    popular = await TmdbService.getPopularAnime(1);
-  }
+  const heroMovies = trending.slice(0, 10);
+  const selectedGenreName = genres.find(g => g.id.toString() === activeGenreId)?.name || 'Genre';
 
   return (
     <main className="min-h-screen bg-[#0A0A0A] pb-24">
-      {heroMovies.length > 0 && <HeroBanner movies={heroMovies} />}
+      {heroMovies.length > 0 && <HeroBanner movies={heroMovies} logos={heroMovies.map(movie => TmdbService.getLogo(movie))} />}
       
       <div className="max-w-[1600px] mx-auto px-4 sm:px-10 lg:px-16 mt-8 space-y-12">
         <GenreBar genres={genres} activeGenreId={activeGenreId} basePath="/anime" />
 
-        {activeGenreId && genreResults ? (
-          <MovieSection title={`${selectedGenreName} Anime`} movies={genreResults} />
+        {activeGenreId ? (
+          <MovieSection title={`${selectedGenreName} Anime`} movies={popular} />
         ) : (
           <>
             <MovieSection title="Trending Now" movies={trending} />

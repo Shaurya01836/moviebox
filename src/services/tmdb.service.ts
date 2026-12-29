@@ -7,9 +7,15 @@ export class TmdbService {
     const fetchOptions: RequestInit = options.cache
       ? options
       : { next: { revalidate: 3600 }, ...options };
+    // Workers can reuse public catalog responses without a storage binding.
+    // Keep search queries and failures out of the shared cache.
+    const ttl = fetchOptions.next?.revalidate;
+    const init = typeof ttl === 'number' && ttl > 0 && !url.includes('/search/') && !options.cache
+      ? { ...fetchOptions, cf: { cacheEverything: true, cacheTtlByStatus: { '200': ttl, '201-599': -1 } } }
+      : fetchOptions;
     for (let i = 0; i < retries; i++) {
       try {
-        return await fetch(url, fetchOptions);
+        return await fetch(url, init);
       } catch (error: any) {
         const isEconnReset = error?.cause?.code === 'ECONNRESET' || error?.code === 'ECONNRESET' || error?.message?.includes('ECONNRESET');
         if (isEconnReset && i < retries - 1) {
@@ -60,28 +66,20 @@ export class TmdbService {
     };
   }
 
-  static async populateLogosForMovies(movies: Movie[]): Promise<Movie[]> {
-    const promises = movies.map(async (movie) => {
-      try {
-        const apiKey = env.tmdb.apiKey || '62513680a70453f584b71ef5945ccc61';
-        const type = (movie.mediaKind === 'tv' || movie.mediaKind === 'anime') ? 'tv' : 'movie';
-        const url = `${env.tmdb.baseUrl}/${type}/${movie.id}/images?api_key=${apiKey}&include_image_language=en,ja,null`;
-        
-        const res = await this.fetchWithRetry(url, { next: { revalidate: 3600 } });
-        if (!res.ok) return movie;
-        
-        const data = await res.json();
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const enLogo = data.logos?.find((l: any) => l.iso_639_1 === 'en') || data.logos?.find((l: any) => l.iso_639_1 === null) || data.logos?.find((l: any) => l.iso_639_1 === 'ja') || data.logos?.[0];
-        if (enLogo) {
-          movie.logoPath = this.getPosterUrl(enLogo.file_path);
-        }
-      } catch (e) {
-        // ignore error and return movie without logo
-      }
-      return movie;
-    });
-    return Promise.all(promises);
+  static async getLogo(movie: Movie): Promise<string | undefined> {
+    try {
+      const type = movie.mediaKind === 'tv' || movie.mediaKind === 'anime' ? 'tv' : 'movie';
+      const url = `${env.tmdb.baseUrl}/${type}/${movie.id}/images?api_key=${env.tmdb.apiKey}&include_image_language=en,ja,null`;
+      const res = await this.fetchWithRetry(url);
+      if (!res.ok) return movie.logoPath;
+
+      const { logos = [] }: { logos?: { iso_639_1: string | null; file_path: string }[] } = await res.json();
+      const logo = logos.find(l => l.iso_639_1 === 'en') ?? logos.find(l => l.iso_639_1 === null)
+        ?? logos.find(l => l.iso_639_1 === 'ja') ?? logos[0];
+      return logo ? this.getPosterUrl(logo.file_path) : movie.logoPath;
+    } catch {
+      return movie.logoPath;
+    }
   }
 
   /**
@@ -441,33 +439,28 @@ export class TmdbService {
   static async getTrendingAnime(page = 1): Promise<Movie[]> {
     const apiKey = env.tmdb.apiKey || '62513680a70453f584b71ef5945ccc61';
     const animeList: Movie[] = [];
-    let currentPage = page;
     const limit = 20;
-    
-    // Fetch multiple pages of global trending TV shows and filter for Anime
-    while (animeList.length < limit && currentPage <= page + 4) {
-      const url = `${env.tmdb.baseUrl}/trending/tv/week?api_key=${apiKey}&page=${currentPage}`;
+    // Fetch concurrently, but keep TMDB ranking and the original cutoff on failure.
+    const pages = await Promise.all(Array.from({ length: 5 }, async (_, offset) => {
+      const url = `${env.tmdb.baseUrl}/trending/tv/week?api_key=${apiKey}&page=${page + offset}`;
       try {
-        const res = await this.fetchWithRetry(url, { next: { revalidate: 3600 } });
-        if (!res.ok) break;
-        
+        const res = await this.fetchWithRetry(url);
+        if (!res.ok) return null;
         const data: RawTmdbSearchResponse = await res.json();
-        const pageAnimes = (data.results || [])
-          .filter((r: any) => r.original_language === 'ja' && r.genre_ids?.includes(16))
-          .map(item => {
-            const movie = this.mapTmdbItemToMovie({ ...item, media_type: 'tv' });
-            movie.mediaKind = 'anime';
-            return movie;
-          });
-          
-        animeList.push(...pageAnimes);
+        return (data.results || [])
+          .filter(item => 'original_language' in item && item.original_language === 'ja' && item.genre_ids?.includes(16))
+          .map(item => this.mapTmdbItemToMovie({ ...item, media_type: 'tv' }));
       } catch (err) {
         console.error('Error fetching TMDB trending anime:', err);
-        break;
+        return null;
       }
-      currentPage++;
+    }));
+
+    for (const results of pages) {
+      if (!results || animeList.length >= limit) break;
+      for (const movie of results) animeList.push({ ...movie, mediaKind: 'anime' });
     }
-    
+
     // Deduplicate by ID
     const uniqueList = Array.from(new Map(animeList.map(item => [item.id, item])).values());
     return uniqueList.slice(0, limit);
