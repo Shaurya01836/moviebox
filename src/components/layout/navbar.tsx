@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import logo from '@/app/icon.png';
+import logo from './cinefolio-logo.png';
 import { usePathname, useRouter } from 'next/navigation';
 import { Home, Bookmark, BarChart3, Search, LogIn, LogOut, Settings, History, Film } from 'lucide-react';
 import { MobileNav } from './mobile-nav';
@@ -63,12 +63,23 @@ export function Navbar() {
     <>
       <header className={`${headerClasses} pt-[env(safe-area-inset-top)]`}>
         <div className="mx-auto flex h-12 md:h-16 max-w-[1600px] items-center justify-between px-4 sm:px-8 lg:px-12">
-          <Link href="/" className="flex min-w-11 items-center justify-center py-1 md:px-4 md:py-2 select-none pointer-events-auto transition-transform active:scale-95">
-            <Image src={logo} alt="Cinefolio home" width={43} height={48} className="h-10 w-auto md:h-12" />
-          </Link>
+          {pathname === '/' && (
+            <Link
+              href="/"
+              className="flex size-11 items-center justify-center rounded-full select-none pointer-events-auto motion-safe:transition-transform motion-safe:hover:scale-110 motion-safe:active:scale-95"
+            >
+              <Image
+                src={logo}
+                alt="Cinefolio home"
+                width={32}
+                height={36}
+                className="h-7 w-auto md:h-9 drop-shadow-[0_0_6px_rgba(255,35,45,0.4)]"
+              />
+            </Link>
+          )}
 
           {/* Right Cinejoy-style Glassmorphic Floating Pill Header Navigation */}
-          <div className="hidden md:flex items-center pointer-events-auto">
+          <div className="ml-auto hidden md:flex items-center pointer-events-auto">
             <nav className="flex items-center gap-0.5 rounded-full border border-white/15 bg-zinc-950/65 p-1 backdrop-blur-xl shadow-2xl shadow-black/40">
               {navItems.map((item) => {
                 const isActive = pathname === item.href;
