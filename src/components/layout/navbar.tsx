@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
+import logo from '@/app/icon.png';
 import { usePathname, useRouter } from 'next/navigation';
 import { Home, Bookmark, BarChart3, Search, LogIn, LogOut, Settings, History, Film } from 'lucide-react';
 import { MobileNav } from './mobile-nav';
@@ -62,12 +64,8 @@ export function Navbar() {
       <header className={`${headerClasses} pt-[env(safe-area-inset-top)]`}>
         <div className="mx-auto flex h-12 md:h-16 max-w-[1600px] items-center justify-between px-4 sm:px-8 lg:px-12">
           {/* Top Left Brand Logo (Desktop Only) */}
-          <Link href="/" className="hidden md:flex items-center group select-none pointer-events-auto">
-            <div className="flex items-center px-4 py-1.5 rounded-full transition-all active:scale-95">
-              <span className="text-2xl font-display font-extrabold tracking-tight text-white">
-                Cine<span className="text-red-500">folio</span>
-              </span>
-            </div>
+          <Link href="/" className="hidden md:flex items-center px-4 py-2 select-none pointer-events-auto transition-transform active:scale-95">
+            <Image src={logo} alt="Cinefolio home" width={43} height={48} className="h-12 w-auto" />
           </Link>
 
           {/* Right Cinejoy-style Glassmorphic Floating Pill Header Navigation */}
